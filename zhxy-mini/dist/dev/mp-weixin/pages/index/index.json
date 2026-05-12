@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "智慧校友",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon",
+    "zhxy-icon": "../../components/zhxy-icon",
+    "zhxy-empty-state": "../../components/zhxy-empty-state"
+  }
+}

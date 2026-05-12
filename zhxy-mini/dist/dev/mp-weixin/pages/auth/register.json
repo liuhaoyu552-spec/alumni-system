@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "注册账号",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
+  }
+}

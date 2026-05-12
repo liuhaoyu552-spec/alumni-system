@@ -1,0 +1,1 @@
+"use strict";const e=require("../../common/vendor.js"),n={__name:"webview",setup(n){var o,r;const t=e.ref(""),u=getCurrentPages(),a=null==(r=null==(o=u[u.length-1])?void 0:o.options)?void 0:r.url;return a&&(t.value=decodeURIComponent(a)),(e,n)=>({a:t.value})}};wx.createPage(n);

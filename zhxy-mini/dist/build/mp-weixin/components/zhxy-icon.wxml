@@ -1,0 +1,1 @@
+<view wx:if="{{a}}" class="{{['zhxy-icon-wrap', 'data-v-5368108c', c && 'zhxy-icon-circle']}}" style="{{d}}"><u-icon wx:if="{{b}}" class="data-v-5368108c" u-i="5368108c-0" bind:__l="__l" u-p="{{b}}"/></view>

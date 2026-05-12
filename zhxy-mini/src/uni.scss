@@ -1,0 +1,109 @@
+@import "uview-plus/theme.scss";
+
+/* ===== 智慧校友系统 - 品牌设计体系 ===== */
+
+:root {
+  /* 主色调 - 学校品牌蓝 */
+  --color-primary: #1677FF;
+  --color-primary-light: #4096FF;
+  --color-primary-dark: #0958D9;
+  --color-primary-bg: #E6F4FF;
+
+  /* 辅助色 */
+  --color-success: #52C41A;
+  --color-warning: #FA8C16;
+  --color-danger: #FF4D4F;
+  --color-info: #909399;
+
+  /* 文字色 */
+  --text-primary: #1A1A1A;
+  --text-regular: #333333;
+  --text-secondary: #666666;
+  --text-muted: #999999;
+  --text-placeholder: #CCCCCC;
+
+  /* 背景色 */
+  --bg-page: #F5F7FA;
+  --bg-card: #FFFFFF;
+  --bg-striped: #FAFAFA;
+
+  /* 边框 */
+  --border-color: #EBEDF0;
+  --border-light: #F0F2F5;
+
+  /* 圆角 */
+  --radius-xs: 8rpx;
+  --radius-sm: 12rpx;
+  --radius-md: 16rpx;
+  --radius-lg: 24rpx;
+  --radius-round: 999rpx;
+
+  /* 阴影 */
+  --shadow-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8rpx 32rpx rgba(0, 0, 0, 0.10);
+  --shadow-primary: 0 4rpx 16rpx rgba(22, 119, 255, 0.25);
+
+  /* 间距 */
+  --spacing-xs: 8rpx;
+  --spacing-sm: 16rpx;
+  --spacing-md: 24rpx;
+  --spacing-lg: 32rpx;
+  --spacing-xl: 48rpx;
+
+  /* 字号 */
+  --font-xs: 22rpx;
+  --font-sm: 24rpx;
+  --font-md: 28rpx;
+  --font-lg: 32rpx;
+  --font-xl: 36rpx;
+  --font-xxl: 44rpx;
+
+  /* 字重 */
+  --weight-light: 400;
+  --weight-regular: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+}
+
+/* 通用渐变 */
+.gradient-primary {
+  background: linear-gradient(135deg, #1677FF 0%, #4096FF 100%);
+}
+
+.gradient-primary-green {
+  background: linear-gradient(135deg, #1677FF 0%, #52C41A 100%);
+}
+
+/* 通用卡片 */
+.card {
+  background: #FFFFFF;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  padding: 24rpx;
+  margin: 0 24rpx 24rpx;
+}
+
+/* 通用标题 */
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1A1A1A;
+  padding: 24rpx 24rpx 0;
+}
+
+/* 单行省略 */
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 双行省略 */
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhxy.alumni.mapper.AlumniStudentArchiveMapper">
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO alumni_student_archive
+        (student_no, real_name, gender, id_card, enrollment_year, graduation_year,
+         college, major, class_name, education_level, phone, photo_url, status,
+         user_id, import_batch, create_time, update_time, deleted)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.studentNo}, #{item.realName}, #{item.gender}, #{item.idCard},
+             #{item.enrollmentYear}, #{item.graduationYear}, #{item.college}, #{item.major},
+             #{item.className}, #{item.educationLevel}, #{item.phone}, #{item.photoUrl},
+             #{item.status}, #{item.userId}, #{item.importBatch}, NOW(), NOW(), 0)
+        </foreach>
+    </insert>
+</mapper>

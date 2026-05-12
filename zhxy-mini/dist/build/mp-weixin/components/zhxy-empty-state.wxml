@@ -1,0 +1,1 @@
+<view class="zhxy-empty data-v-0e508b12"><u-icon wx:if="{{a}}" class="data-v-0e508b12" u-i="0e508b12-0" bind:__l="__l" u-p="{{a}}"/><text class="zhxy-empty-text data-v-0e508b12">{{b}}</text><u-button wx:if="{{c}}" class="data-v-0e508b12" bindclick="{{d}}" u-i="0e508b12-1" bind:__l="__l" u-p="{{e}}"/></view>

@@ -1,0 +1,243 @@
+{
+    "easycom": {
+        "autoscan": true,
+        "custom": {
+            "^u-(.*)": "uview-plus/components/u-$1/u-$1.vue"
+        }
+    },
+    "pages": [
+        {
+            "path": "pages/index/index",
+            "style": {
+                "navigationBarTitleText": "智慧校友",
+                "navigationStyle": "custom"
+            }
+        },
+        {
+            "path": "pages/find/alumni",
+            "style": {
+                "navigationBarTitleText": "找校友"
+            }
+        },
+        {
+            "path": "pages/find/organization",
+            "style": {
+                "navigationBarTitleText": "校友组织"
+            }
+        },
+        {
+            "path": "pages/find/class",
+            "style": {
+                "navigationBarTitleText": "找班级"
+            }
+        },
+        {
+            "path": "pages/find/enterprise",
+            "style": {
+                "navigationBarTitleText": "校友企业"
+            }
+        },
+        {
+            "path": "pages/find/org-detail",
+            "style": {
+                "navigationBarTitleText": "组织详情"
+            }
+        },
+        {
+            "path": "pages/service/index",
+            "style": {
+                "navigationBarTitleText": "服务大厅"
+            }
+        },
+        {
+            "path": "pages/user/index",
+            "style": {
+                "navigationBarTitleText": "我的",
+                "navigationStyle": "custom"
+            }
+        },
+        {
+            "path": "pages/square/index",
+            "style": {
+                "navigationBarTitleText": "校友广场"
+            }
+        },
+        {
+            "path": "pages/activity/index",
+            "style": {
+                "navigationBarTitleText": "校友活动"
+            }
+        }
+    ],
+    "subPackages": [
+        {
+            "root": "pages/auth",
+            "pages": [
+                {
+                    "path": "welcome",
+                    "style": { "navigationBarTitleText": "", "navigationStyle": "custom" }
+                },
+                {
+                    "path": "login",
+                    "style": { "navigationBarTitleText": "账号登录", "navigationStyle": "custom" }
+                },
+                {
+                    "path": "register",
+                    "style": { "navigationBarTitleText": "注册账号", "navigationStyle": "custom" }
+                },
+                {
+                    "path": "identity",
+                    "style": { "navigationBarTitleText": "身份认证" }
+                },
+                {
+                    "path": "realname",
+                    "style": { "navigationBarTitleText": "实名认证" }
+                }
+            ]
+        },
+        {
+            "root": "pages/alumni-card",
+            "pages": [
+                {
+                    "path": "index",
+                    "style": { "navigationBarTitleText": "电子校友卡" }
+                }
+            ]
+        },
+        {
+            "root": "pages/booking",
+            "pages": [
+                { "path": "index", "style": { "navigationBarTitleText": "返校预约", "navigationStyle": "custom" } },
+                { "path": "form", "style": { "navigationBarTitleText": "预约信息", "navigationStyle": "custom" } }
+            ]
+        },
+        {
+            "root": "subpages/activity",
+            "pages": [
+                { "path": "detail", "style": { "navigationBarTitleText": "活动详情" } }
+            ]
+        },
+        {
+            "root": "subpages/search",
+            "pages": [
+                { "path": "index", "style": { "navigationBarTitleText": "搜索" } }
+            ]
+        },
+        {
+            "root": "subpages/news",
+            "pages": [
+                { "path": "list", "style": { "navigationBarTitleText": "新闻资讯" } },
+                { "path": "detail", "style": { "navigationBarTitleText": "新闻详情" } },
+                { "path": "webview", "style": { "navigationBarTitleText": "" } }
+            ]
+        },
+        {
+            "root": "subpages/service",
+            "pages": [
+                { "path": "visit", "style": { "navigationBarTitleText": "返校预约" } },
+                { "path": "feedback", "style": { "navigationBarTitleText": "意见反馈" } },
+                { "path": "album", "style": { "navigationBarTitleText": "校友相册" } },
+                { "path": "magazine", "style": { "navigationBarTitleText": "校友刊物" } },
+                { "path": "shop", "style": { "navigationBarTitleText": "纪念品商城" } },
+                { "path": "cart", "style": { "navigationBarTitleText": "购物车" } },
+                { "path": "home", "style": { "navigationBarTitleText": "校友之家" } },
+                { "path": "archive", "style": { "navigationBarTitleText": "档案查询" } },
+                { "path": "lottery", "style": { "navigationBarTitleText": "抽奖活动" } }
+            ]
+        },
+        {
+            "root": "pages/help",
+            "pages": [
+                {
+                    "path": "index",
+                    "style": { "navigationBarTitleText": "校友互助" }
+                }
+            ]
+        },
+        {
+            "root": "pages/donate",
+            "pages": [
+                {
+                    "path": "index",
+                    "style": { "navigationBarTitleText": "在线捐赠" }
+                },
+                {
+                    "path": "project",
+                    "style": { "navigationBarTitleText": "捐赠项目" }
+                },
+                {
+                    "path": "together",
+                    "style": { "navigationBarTitleText": "一起捐" }
+                }
+            ]
+        },
+        {
+            "root": "subpages/user",
+            "pages": [
+                { "path": "about", "style": { "navigationBarTitleText": "关于系统" } },
+                { "path": "privacy", "style": { "navigationBarTitleText": "隐私政策" } },
+                { "path": "agreement", "style": { "navigationBarTitleText": "用户协议" } },
+                { "path": "activities", "style": { "navigationBarTitleText": "我的活动" } },
+                { "path": "archive", "style": { "navigationStyle": "custom", "navigationBarTitleText": "学籍管理" } },
+                { "path": "cards", "style": { "navigationBarTitleText": "名片夹" } },
+                { "path": "classes", "style": { "navigationBarTitleText": "我的班级" } },
+                { "path": "coupons", "style": { "navigationBarTitleText": "优惠券" } },
+                { "path": "messages", "style": { "navigationBarTitleText": "消息中心" } },
+                { "path": "orgs", "style": { "navigationStyle": "custom" } },
+                { "path": "points", "style": { "navigationBarTitleText": "我的积分" } },
+                { "path": "posts", "style": { "navigationBarTitleText": "我的帖子" } },
+                { "path": "settings", "style": { "navigationBarTitleText": "账号设置" } }
+            ]
+        },
+    ],
+    "tabBar": {
+        "color": "#999999",
+        "selectedColor": "#1677FF",
+        "borderStyle": "black",
+        "backgroundColor": "#ffffff",
+        "list": [
+            {
+                "pagePath": "pages/index/index",
+                "iconPath": "static/icons/home.png",
+                "selectedIconPath": "static/icons/home-active.png",
+                "text": "首页"
+            },
+            {
+                "pagePath": "pages/find/alumni",
+                "iconPath": "static/icons/find.png",
+                "selectedIconPath": "static/icons/find-active.png",
+                "text": "找校友"
+            },
+            {
+                "pagePath": "pages/service/index",
+                "iconPath": "static/icons/service.png",
+                "selectedIconPath": "static/icons/service-active.png",
+                "text": "服务大厅"
+            },
+            {
+                "pagePath": "pages/find/organization",
+                "iconPath": "static/icons/org.png",
+                "selectedIconPath": "static/icons/org-active.png",
+                "text": "校友组织"
+            },
+            {
+                "pagePath": "pages/user/index",
+                "iconPath": "static/icons/user.png",
+                "selectedIconPath": "static/icons/user-active.png",
+                "text": "我的"
+            }
+        ]
+    },
+    "preloadRule": {
+        "pages/index/index": {
+            "network": "all",
+            "packages": ["pages/donate"]
+        }
+    },
+    "globalStyle": {
+        "navigationBarTextStyle": "black",
+        "navigationBarTitleText": "智慧校友",
+        "navigationBarBackgroundColor": "#ffffff",
+        "backgroundColor": "#f5f5f5"
+    }
+}

@@ -1,0 +1,26 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: zhxy-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: zhxy-system
+          uri: http://localhost:8080
+          predicates:
+            - Path=/api/**
+        - id: zhxy-uploads
+          uri: http://localhost:8080
+          predicates:
+            - Path=/uploads/**
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true

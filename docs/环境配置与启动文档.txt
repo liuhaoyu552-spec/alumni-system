@@ -1,0 +1,358 @@
+============================================================
+  智慧校友系统（商丘师范学院）
+  环境配置与启动文档
+  版本: 1.1.0 | 更新日期: 2026-05-10
+============================================================
+
+一、项目结构概览
+============================================================
+
+  D:\zhihuijiaoshi\
+    zhxy-server/          -- 后端服务 (Spring Boot 3.2.5 多模块)
+      pom.xml             -- 父 POM, 统一管理依赖版本
+      zhxy-common/        -- 公共模块 (JWT 工具、安全配置、统一返回等)
+      zhxy-gateway/       -- Spring Cloud Gateway 网关 (端口 9000)
+      zhxy-modules/
+        zhxy-system/      -- 系统模块 (登录认证、用户管理, 端口 8080)
+        zhxy-alumni/      -- 校友模块 (档案、组织、企业、活动等)
+        zhxy-content/     -- 内容模块 (文章、校友风采、反馈等)
+        zhxy-donate/      -- 捐赠模块
+        zhxy-message/     -- 消息模块
+    zhxy-admin/           -- 后台管理前端 (Vue 3 + Element Plus + Vite)
+    zhxy-mini/            -- 微信小程序端 (uni-app + Vue 3 + uview-plus)
+    docs/
+      db/
+        zhxy-schema.sql          -- 完整建表 + 初始数据 (48 张表)
+        zhxy-migration-fix.sql   -- 增量修复脚本 (添加逻辑删除等字段)
+
+
+二、必需软件环境
+============================================================
+
+  软件               最低版本       说明
+  ───────────────────────────────────────────────────────
+  JDK                17            后端使用 Spring Boot 3.2.5
+  Maven              3.9+          项目管理与构建
+  MySQL              5.7+          主数据库, 端口 3306
+  Redis              6.0+          缓存 / 短信验证码, 端口 6379
+  Node.js            18+           前端构建与开发服务器
+  npm                9+            包管理器 (随 Node.js 安装)
+  微信开发者工具     最新稳定版    小程序调试与预览 (必装)
+
+  注意: HBuilder X 不是必需的, 直接使用命令行编译即可
+
+
+三、环境变量（可选配置）
+============================================================
+
+  后端 application.yml 支持以下环境变量, 不设置则使用默认值:
+
+  变量名            说明               默认值
+  ───────────────────────────────────────────────────────
+  DB_HOST           MySQL 地址         localhost
+  DB_PORT           MySQL 端口         3306
+  DB_USERNAME       MySQL 用户名       root
+  DB_PASSWORD       MySQL 密码         123456
+  REDIS_HOST        Redis 地址         localhost
+  REDIS_PORT        Redis 端口         6379
+  REDIS_PASSWORD    Redis 密码         (空)
+  JWT_SECRET        JWT 签名密钥       zhxy-dev-jwt-secret-key-2026
+  WX_APPID          微信小程序 AppID   wx8c6c70ce68e10877
+  WX_SECRET         微信小程序 Secret  173397b6c1f52016ba9b148815ff6256
+
+  使用方式 (按需覆盖, 多个参数空格分隔):
+  java -jar zhxy-system-1.0.0.jar --DB_PASSWORD=你的密码 --REDIS_PASSWORD=你的Redis密码
+
+
+四、数据库初始化
+============================================================
+
+4.1 确保 MySQL 服务已启动, 然后创建数据库:
+
+  方式 A - 命令行:
+    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS zhxy \
+      DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+
+  方式 B - 使用 Navicat / DBeaver / MySQL Workbench 等工具:
+    右键 "新建数据库" → 数据库名 zhxy → 字符集 utf8mb4 → 排序规则 utf8mb4_general_ci
+
+4.2 导入完整建表脚本 (首次部署必须执行):
+
+  mysql -u root -p zhxy < "D:\zhihuijiaoshi\docs\db\zhxy-schema.sql"
+
+  如果 mysql 命令未加入系统 PATH, 使用完整路径:
+  "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql" -u root -p zhxy < "D:\zhihuijiaoshi\docs\db\zhxy-schema.sql"
+
+  ★ 注意: 路径包含中文, 务必加双引号; CMD 下用 \, Git Bash 下用 /
+
+4.3 导入增量修复脚本 (添加逻辑删除字段、索引等):
+
+  mysql -u root -p zhxy < "D:\zhihuijiaoshi\docs\db\zhxy-migration-fix.sql"
+
+4.4 验证数据库初始化是否成功:
+
+  mysql -u root -p
+  USE zhxy;
+  SHOW TABLES;                                          -- 应显示约 48 张表
+  SELECT id, username, nickname FROM sys_user;           -- 应看到 admin 账号
+  SELECT COUNT(*) FROM alumni_student_archive;           -- 确认学生档案数据
+
+
+五、默认管理员账号
+============================================================
+
+  后台管理地址: http://localhost:3000
+  用户名:       admin
+  密码:         admin123
+
+
+六、后端服务构建与启动
+============================================================
+
+  重要: 启动后端前, 请确保 MySQL 和 Redis 服务已在运行。
+
+6.1 构建 (在 zhxy-server 目录下执行):
+
+  cd D:\zhihuijiaoshi\zhxy-server
+  mvn clean package -DskipTests
+
+  首次构建会下载大量依赖, 需要 5-15 分钟, 请耐心等待。
+
+  构建产物:
+    zhxy-modules\zhxy-system\target\zhxy-system-1.0.0.jar
+    zhxy-gateway\target\zhxy-gateway-1.0.0.jar
+
+6.2 启动 (需要两个终端, 先启动 system 再启动 gateway):
+
+  ┌─ 终端 1: 启动 System 服务 (端口 8080) ──────────────────
+  │ cd D:\zhihuijiaoshi\zhxy-server
+  │ java -jar zhxy-modules\zhxy-system\target\zhxy-system-1.0.0.jar
+  └──────────────────────────────────────────────────────────
+
+  ┌─ 终端 2: 启动 Gateway 网关 (端口 9000) ──────────────────
+  │ cd D:\zhihuijiaoshi\zhxy-server
+  │ java -jar zhxy-gateway\target\zhxy-gateway-1.0.0.jar
+  └──────────────────────────────────────────────────────────
+
+  ★ 如果遇到 "端口被占用" 错误, 先检查:
+    netstat -ano | findstr "8080"
+    netstat -ano | findstr "9000"
+    找到占用进程后: taskkill /PID 进程ID /F
+
+6.3 验证后端启动成功:
+
+  浏览器访问 http://localhost:8080/doc.html    -- Knife4j 接口文档 (所有 API 列表)
+  浏览器访问 http://localhost:9000/api/admin/auth/login  -- 应返回 JSON, 不是 404
+
+
+七、后台管理前端启动
+============================================================
+
+7.1 首次运行 - 安装依赖 (只需执行一次):
+
+  cd D:\zhihuijiaoshi\zhxy-admin
+  npm install
+
+7.2 启动开发服务器 (端口 3000):
+
+  cd D:\zhihuijiaoshi\zhxy-admin
+  npm run dev
+
+7.3 访问后台管理:
+
+  浏览器打开 http://localhost:3000
+  使用 admin / admin123 登录
+
+7.4 说明:
+
+  Vite 开发服务器会将 /api 请求代理到 http://localhost:9000 (即后端网关)
+  无需额外配置跨域。
+
+  如需修改代理目标, 编辑 vite.config.js 中的 proxy 配置:
+    proxy: { '/api': { target: 'http://实际后端地址:9000' } }
+
+
+八、微信小程序端构建与调试
+============================================================
+
+8.1 首次运行 - 安装依赖 (只需执行一次):
+
+  cd D:\zhihuijiaoshi\zhxy-mini
+  npm install
+
+8.2 编译为微信小程序:
+
+  cd D:\zhihuijiaoshi\zhxy-mini
+  npm run build:mp-weixin
+
+  编译产物在: dist\build\mp-weixin\
+
+8.3 在微信开发者工具中打开:
+
+  (1) 启动 "微信开发者工具"
+  (2) 点击 "导入项目" (或 "+" 号)
+  (3) 项目目录选择: D:\zhihuijiaoshi\zhxy-mini\dist\build\mp-weixin
+  (4) AppID 填写: wx8c6c70ce68e10877
+      (如果没有真实 AppID, 可选择 "测试号")
+  (5) 项目名称随意填写, 如 "智慧校友"
+  (6) 点击 "确定" 导入
+
+8.4 ★ 重要: 关闭域名校验 (本地开发必须):
+
+  微信开发者工具菜单栏:
+    "详情" → "本地设置" → 勾选 "不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书"
+
+8.5 修改小程序后端接口地址:
+
+  编辑 src\api\request.js, 修改 BASE_URL:
+    本地开发:  http://localhost:9000/api    (默认值)
+    线上部署:  https://实际域名/api
+
+  修改后必须重新编译: npm run build:mp-weixin
+
+8.6 小程序页面结构:
+
+  底部 TabBar (5 个标签):
+    首页 → 找校友 → 服务大厅 → 校友组织 → 我的
+
+  分包 (按需加载, 减小主包体积):
+    pages/auth/        -- 登录 / 注册 / 身份认证
+    pages/alumni-card/ -- 电子校友卡
+    pages/booking/     -- 返校预约
+    pages/donate/      -- 在线捐赠
+    pages/help/        -- 校友互助
+    subpages/activity/ -- 活动详情
+    subpages/search/   -- 全局搜索
+    subpages/service/  -- 服务大厅子页面 (相册/商城/预约等)
+    subpages/user/     -- 用户子页面 (消息/设置/名片等)
+
+
+九、服务端口一览
+============================================================
+
+  服务               端口    说明
+  ──────────────────────────────────────────
+  MySQL              3306   数据库 (必须启动)
+  Redis              6379   缓存 / 验证码 (必须启动)
+  zhxy-system        8080   Spring Boot 主服务 (先启动)
+  zhxy-gateway       9000   API 网关 (后启动, 所有客户端连接此端口)
+  zhxy-admin         3000   后台管理前端 (Vite dev server)
+
+  客户端 → 端口 9000 (Gateway) → 端口 8080 (System)
+
+
+十、快速启动流程 (给老师的最简步骤)
+============================================================
+
+  按顺序执行以下步骤:
+
+  1. 启动 MySQL 和 Redis (确保服务运行中)
+
+  2. 导入数据库 (仅首次):
+     mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS zhxy DEFAULT CHARACTER SET utf8mb4;"
+     mysql -u root -p zhxy < "D:\zhihuijiaoshi\docs\db\zhxy-schema.sql"
+     mysql -u root -p zhxy < "D:\zhihuijiaoshi\docs\db\zhxy-migration-fix.sql"
+
+  3. 构建后端:
+     cd D:\zhihuijiaoshi\zhxy-server
+     mvn clean package -DskipTests
+
+  4. 启动后端 (两个终端):
+     终端 A: java -jar zhxy-modules\zhxy-system\target\zhxy-system-1.0.0.jar
+     终端 B: java -jar zhxy-gateway\target\zhxy-gateway-1.0.0.jar
+
+  5. 启动后台管理:
+     cd D:\zhihuijiaoshi\zhxy-admin
+     npm install        (仅首次)
+     npm run dev
+     → 浏览器打开 http://localhost:3000 登录: admin / admin123
+
+  6. 编译小程序:
+     cd D:\zhihuijiaoshi\zhxy-mini
+     npm install        (仅首次)
+     npm run build:mp-weixin
+     → 微信开发者工具导入 dist\build\mp-weixin 目录
+     → 勾选 "不校验合法域名"
+
+
+十一、常见问题排查
+============================================================
+
+11.1 后端启动报 "Communications link failure"
+  → MySQL 没有启动, 或密码不正确
+  → 检查: netstat -ano | findstr "3306"
+  → 如果没有输出, 启动 MySQL 服务: net start MySQL80 (服务名可能不同)
+  → 如果密码不是 123456, 启动时加参数: --DB_PASSWORD=你的密码
+
+11.2 后端启动报 "Unable to connect to Redis"
+  → Redis 没有启动
+  → 检查: netstat -ano | findstr "6379"
+  → 如果没有输出, 启动 Redis: redis-server
+  → Windows 上 Redis 通常是便携版, 找到安装目录双击 redis-server.exe
+  → 如果确实没有 Redis, 后端会自动降级但不影响核心功能
+
+11.3 后台管理登录提示 "网络异常" 或白屏
+  → 确认 Gateway (9000) 和 System (8080) 都已启动
+  → 打开浏览器 F12 控制台, 查看 Network 标签的请求状态
+  → 如果显示 CORS 错误, 确认是通过 localhost:3000 访问而非直接打开 HTML
+
+11.4 微信小程序提示 "request:fail"
+  → Gateway 端口 9000 是否已启动?
+  → 微信开发者工具 → 详情 → 本地设置 → 勾选 "不校验合法域名"
+  → 确认 src\api\request.js 的 BASE_URL 是 http://localhost:9000/api
+  → 修改后需要重新编译: npm run build:mp-weixin
+
+11.5 npm install 报错
+  → 检查 Node.js 版本: node -v (需要 18+)
+  → 检查 npm 版本: npm -v (需要 9+)
+  → 尝试清除缓存: npm cache clean --force 然后重新 npm install
+  → 如果淘宝镜像慢, 切换回官方源: npm config set registry https://registry.npmjs.org/
+
+11.6 mvn package 编译报错
+  → 确保 JAVA_HOME 指向 JDK 17: echo %JAVA_HOME%
+  → 检查 Maven 版本: mvn -v (需要 3.9+)
+  → 如果报依赖下载失败, 检查网络或配置 Maven 镜像 (settings.xml 中配置阿里云镜像)
+  → 如果报 "Failed to parse mapping resource", 先执行 mvn clean 再 mvn package
+
+11.7 端口被占用
+  → 查找占用进程: netstat -ano | findstr "端口号"
+  → 最后一列是 PID, 结束进程: taskkill /PID 进程ID /F
+
+11.8 小程序编译后空白或异常
+  → 关闭微信开发者工具
+  → 删除 dist\build\mp-weixin 目录
+  → 重新编译: npm run build:mp-weixin
+  → 重新导入开发者工具
+
+11.9 小程序页面提示 "功能开发中"
+  → 部分功能入口已预留但后端接口尚未开发完毕, 属于正常现象
+  → 核心功能 (校友注册/找校友/校友组织/服务大厅/校友卡) 已可正常使用
+
+
+十二、技术栈速查
+============================================================
+
+  后端:
+    框架        Spring Boot 3.2.5 + Spring Cloud Gateway 2023.0.1
+    ORM         MyBatis Plus 3.5.6
+    数据库      MySQL 5.7+  (数据库名: zhxy, 字符集: utf8mb4)
+    缓存        Redis 6.0+
+    认证        Spring Security + JWT (24h 过期)
+    文档        Knife4j 4.3.0 (http://localhost:8080/doc.html)
+    工具        Hutool 5.8.27, weixin-java-miniapp 4.6.0
+
+  后台管理 (zhxy-admin):
+    框架        Vue 3.4 + Element Plus 2.5
+    构建        Vite 5
+    状态管理    Pinia 2.1
+    路由        Vue Router 4.3
+
+  微信小程序 (zhxy-mini):
+    框架        uni-app 3.0 (Vue 3 组合式 API)
+    组件库      uview-plus 3.1
+    状态管理    Pinia 2.1
+    构建目标    mp-weixin (微信小程序)
+
+
+============================================================
+如有其他问题请联系开发团队

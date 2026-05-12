@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "在线捐赠",
+  "usingComponents": {
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon",
+    "zhxy-empty-state": "../../components/zhxy-empty-state",
+    "zhxy-loading": "../../components/zhxy-loading"
+  }
+}

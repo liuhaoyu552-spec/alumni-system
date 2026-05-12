@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "服务大厅",
+  "usingComponents": {
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
+  }
+}

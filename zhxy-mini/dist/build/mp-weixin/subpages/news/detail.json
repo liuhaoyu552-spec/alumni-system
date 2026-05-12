@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "新闻详情",
+  "usingComponents": {
+    "u-loading-icon": "../../node-modules/uview-plus/components/u-loading-icon/u-loading-icon",
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
+  }
+}
