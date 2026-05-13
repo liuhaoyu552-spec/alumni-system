@@ -9,55 +9,64 @@
     </view>
 
     <!-- 新闻列表 -->
-    <view class="list-body">
-      <view
-        v-for="(item, idx) in list"
-        :key="idx"
-        class="news-card"
-        @click="goNews(item)"
-      >
-        <image
-          v-if="item.coverImg"
-          :src="item.coverImg"
-          class="news-thumb"
-          mode="aspectFill"
-        />
-        <view class="news-info">
-          <view class="news-title-row">
-            <text class="news-title ellipsis-2">{{ item.title }}</text>
-            <view class="news-tag" v-if="item.newsType === 1">
-              <text class="tag-text">转载</text>
+    <scroll-view
+      class="news-scroll"
+      scroll-y
+      :refresher-enabled="true"
+      :refresher-triggered="refreshing"
+      @refresherrefresh="onRefresh"
+      @scrolltolower="loadMore"
+    >
+      <view v-if="list.length > 0" class="list-body">
+        <view
+          v-for="(item, idx) in list"
+          :key="idx"
+          class="news-card"
+          @click="goNews(item)"
+        >
+          <image
+            v-if="item.coverImg"
+            :src="item.coverImg"
+            class="news-thumb"
+            mode="aspectFill"
+          />
+          <view class="news-info">
+            <view class="news-title-row">
+              <text class="news-title ellipsis-2">{{ item.title }}</text>
+              <view class="news-tag" v-if="item.newsType === 1">
+                <text class="tag-text">转载</text>
+              </view>
             </view>
-          </view>
-          <text class="news-summary ellipsis" v-if="item.summary">{{ item.summary }}</text>
-          <view class="news-meta">
-            <view class="meta-left">
-              <u-icon name="calendar" size="22" color="#C0392B" />
-              <text class="meta-date">{{ formatDate(item.publishTime || item.createTime) }}</text>
-            </view>
-            <view class="meta-right">
-              <u-icon name="eye" size="22" color="#999" />
-              <text class="meta-views">{{ item.viewCount || 0 }}阅读</text>
+            <text class="news-summary ellipsis" v-if="item.summary">{{ item.summary }}</text>
+            <view class="news-meta">
+              <view class="meta-left">
+                <u-icon name="calendar" size="22" color="#C0392B" />
+                <text class="meta-date">{{ formatDate(item.publishTime || item.createTime) }}</text>
+              </view>
+              <view class="meta-right">
+                <u-icon name="eye" size="22" color="#999" />
+                <text class="meta-views">{{ item.viewCount || 0 }}阅读</text>
+              </view>
             </view>
           </view>
         </view>
       </view>
-    </view>
 
-    <!-- 加载状态 -->
-    <view v-if="loading" class="loading-row">
-      <u-loading-icon mode="circle" size="36" color="#C0392B" />
-      <text class="loading-text">加载中...</text>
-    </view>
+      <!-- 空状态 -->
+      <view v-if="!list.length && !loading" class="empty-state">
+        <u-icon name="newspaper" size="80" color="#DDD" />
+        <text class="empty-text">暂无新闻资讯</text>
+      </view>
 
-    <view v-if="!loading && list.length === 0" class="empty-state">
-      <u-icon name="newspaper" size="80" color="#DDD" />
-      <text class="empty-text">暂无新闻资讯</text>
-    </view>
+      <view v-if="loading" class="loading-row">
+        <u-loading-icon mode="circle" size="36" color="#C0392B" />
+        <text class="loading-text">加载中...</text>
+      </view>
 
-    <view v-if="!loading && list.length > 0 && list.length >= total" class="end-row">
-      <text class="end-text">—— 已加载全部新闻 ——</text>
-    </view>
+      <view v-if="noMore && list.length > 0" class="end-row">
+        <text class="end-text">— 没有更多了 —</text>
+      </view>
+    </scroll-view>
   </view>
 </template>
 
@@ -67,23 +76,39 @@ import { get } from '@/api/request';
 
 const list = ref([]);
 const loading = ref(false);
+const refreshing = ref(false);
 const page = ref(1);
-const total = ref(0);
+const noMore = ref(false);
 
 onMounted(() => {
-  fetchData();
+  fetchNews();
 });
 
-async function fetchData() {
+async function fetchNews() {
   loading.value = true;
   try {
     const res = await get('/cms/wx/news', { page: page.value, size: 15 });
     if (res && res.records) {
-      list.value = page.value === 1 ? res.records : [...list.value, ...res.records];
-      total.value = res.total || 0;
+      const records = res.records || [];
+      list.value = page.value === 1 ? records : [...list.value, ...records];
+      noMore.value = records.length < 15;
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { /* request interceptor handles toast */ }
   loading.value = false;
+}
+
+function loadMore() {
+  if (loading.value || noMore.value) return;
+  page.value++;
+  fetchNews();
+}
+
+async function onRefresh() {
+  refreshing.value = true;
+  page.value = 1;
+  noMore.value = false;
+  await fetchNews();
+  refreshing.value = false;
 }
 
 function formatDate(str) {
@@ -96,43 +121,27 @@ function formatDate(str) {
 function goNews(item) {
   if (!item || !item.id) return;
 
-  // 类型 1：外部链接 → web-view 打开
   if (item.newsType === 1 && item.sourceUrl) {
     uni.navigateTo({
-      url: `/subpages/news/webview?url=${encodeURIComponent(item.sourceUrl)}`
+      url: `/subpages/news/webview?url=${encodeURIComponent(item.sourceUrl)}&title=${encodeURIComponent(item.title || '')}`
     });
     return;
   }
-  // 类型 0（默认）：自建内容 → 内部详情页
   uni.navigateTo({ url: `/subpages/news/detail?id=${item.id}` });
 }
-
-// 下拉刷新
-const onPullDownRefresh = async () => {
-  page.value = 1;
-  await fetchData();
-  uni.stopPullDownRefresh();
-};
-
-// 上拉加载更多
-const onReachBottom = () => {
-  if (list.value.length >= total.value) return;
-  page.value++;
-  fetchData();
-};
 </script>
 
 <style lang="scss" scoped>
-/* ========== 颜色体系：红色党政风 ========== */
 $primary: #C0392B;
 $primary-light: #E74C3C;
-$primary-bg: #FDF2F2;
 $text-dark: #1A1A1A;
 $text-gray: #888;
 $bg: #F5F5F5;
 
 .page-news-list {
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: $bg;
 }
 
@@ -142,6 +151,7 @@ $bg: #F5F5F5;
   background: linear-gradient(135deg, #8B0000 0%, $primary 50%, $primary-light 100%);
   position: relative;
   overflow: hidden;
+  flex-shrink: 0;
 
   &::before {
     content: '';
@@ -177,6 +187,12 @@ $bg: #F5F5F5;
   letter-spacing: 2rpx;
 }
 
+/* ========== 滚动区 ========== */
+.news-scroll {
+  flex: 1;
+  height: 0;
+}
+
 /* ========== 列表 ========== */
 .list-body {
   padding: 20rpx 24rpx;
@@ -189,12 +205,9 @@ $bg: #F5F5F5;
   padding: 24rpx;
   margin-bottom: 16rpx;
   box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
-  border-left: 6rpx solid transparent;
-  transition: border-color 0.2s;
 
   &:active {
     background: #FFFAFA;
-    border-left-color: $primary;
   }
 }
 

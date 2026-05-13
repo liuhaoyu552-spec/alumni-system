@@ -78,6 +78,7 @@
           <text class="alumni-meta">
             {{ user.graduationYear ? user.graduationYear + '级' : '' }}{{ user.graduationYear && user.major ? ' · ' : '' }}{{ user.major || '' }}
           </text>
+          <text v-if="user.phone" class="alumni-phone">{{ user.phone }}</text>
         </view>
         <u-icon name="arrow-right" size="32" color="#CCCCCC" />
       </view>
@@ -104,7 +105,9 @@
           :src="detailUser.avatar || '/static/images/default-avatar.png'"
           class="detail-avatar"
           mode="aspectFill"
+          @click="openMessage(detailUser)"
         />
+        <text class="detail-avatar-hint">点击头像发送消息</text>
         <text class="detail-name">{{ detailUser.realName }}</text>
         <view class="detail-meta">
           <text v-if="detailUser.gender" class="detail-tag">{{ detailUser.gender }}</text>
@@ -112,6 +115,10 @@
           <text v-if="detailUser.major" class="detail-tag">{{ detailUser.major }}</text>
         </view>
         <view class="detail-info-grid">
+          <view class="detail-info-item" v-if="detailUser.phone">
+            <text class="info-label">手机号</text>
+            <text class="info-value phone-value">{{ detailUser.phone }}</text>
+          </view>
           <view class="detail-info-item" v-if="detailUser.college">
             <text class="info-label">学院</text>
             <text class="info-value">{{ detailUser.college }}</text>
@@ -134,9 +141,41 @@
           </view>
         </view>
         <view class="detail-actions">
+          <button class="btn-message" @click="openMessage(detailUser)">发送消息</button>
           <button class="btn-exchange" @click="exchangeCard(detailUser)">交换名片</button>
         </view>
         <text class="detail-close" @click="detailVisible = false">关闭</text>
+      </view>
+    </view>
+
+    <!-- 发送消息弹窗 -->
+    <view v-if="msgVisible" class="detail-overlay" @click="msgVisible = false">
+      <view class="msg-modal" @click.stop>
+        <view class="msg-header">
+          <image
+            :src="msgUser.avatar || '/static/images/default-avatar.png'"
+            class="msg-avatar"
+            mode="aspectFill"
+          />
+          <view class="msg-user-info">
+            <text class="msg-user-name">{{ msgUser.realName }}</text>
+            <text class="msg-user-phone" v-if="msgUser.phone">{{ msgUser.phone }}</text>
+          </view>
+        </view>
+        <textarea
+          class="msg-textarea"
+          v-model="msgContent"
+          placeholder="输入消息内容..."
+          placeholder-style="color:#C0C0C0;font-size:28rpx"
+          :maxlength="500"
+          :auto-height="true"
+        />
+        <view class="msg-actions">
+          <button class="btn-cancel" @click="msgVisible = false">取消</button>
+          <button class="btn-send" :disabled="!msgContent.trim() || sending" @click="doSendMessage">
+            {{ sending ? '发送中...' : '发送' }}
+          </button>
+        </view>
       </view>
     </view>
   </view>
@@ -169,7 +208,6 @@ const loading = ref(false);
 const refreshing = ref(false);
 const noMore = ref(false);
 
-// 当前用户信息（用于同城/同届等筛选）
 const myInfo = reactive({
   city: '',
   graduationYear: null,
@@ -181,6 +219,12 @@ const myInfo = reactive({
 // 详情弹窗
 const detailVisible = ref(false);
 const detailUser = ref({});
+
+// 消息弹窗
+const msgVisible = ref(false);
+const msgUser = ref({});
+const msgContent = ref('');
+const sending = ref(false);
 
 function buildParams() {
   const params = {
@@ -205,7 +249,6 @@ function buildParams() {
     case 'industry':
       if (myInfo.industry) params.industry = myInfo.industry;
       break;
-    // 'recommend' — 不传筛选参数，按完整度排序
   }
 
   return params;
@@ -258,6 +301,28 @@ function goNearby() {
   uni.showToast({ title: '附近校友功能开发中', icon: 'none' });
 }
 
+function openMessage(user) {
+  msgUser.value = user;
+  msgContent.value = '';
+  msgVisible.value = true;
+}
+
+async function doSendMessage() {
+  const content = msgContent.value.trim();
+  if (!content) return;
+  sending.value = true;
+  try {
+    await post('/wx/user/messages/send', {
+      toUserId: msgUser.value.id,
+      content,
+    });
+    uni.showToast({ title: '发送成功', icon: 'success' });
+    msgVisible.value = false;
+    detailVisible.value = false;
+  } catch (e) { /* request interceptor handles toast */ }
+  sending.value = false;
+}
+
 async function exchangeCard(user) {
   const token = uni.getStorageSync('token');
   if (!token) return uni.showToast({ title: '请先登录', icon: 'none' });
@@ -274,7 +339,6 @@ onMounted(async () => {
     setTimeout(() => uni.switchTab({ url: '/pages/index/index' }), 1500);
     return;
   }
-  // 缓存当前用户信息用于筛选
   const info = userStore.userInfo;
   if (info) {
     myInfo.city = info.currentCity || '';
@@ -501,6 +565,13 @@ onMounted(async () => {
     color: #888;
     display: block;
   }
+
+  .alumni-phone {
+    font-size: 24rpx;
+    color: #1677FF;
+    margin-top: 4rpx;
+    display: block;
+  }
 }
 
 // ========== 空态 & 加载 ==========
@@ -559,6 +630,18 @@ onMounted(async () => {
   height: 140rpx;
   border-radius: 70rpx;
   background: #F0F0F0;
+  margin-bottom: 8rpx;
+
+  &:active {
+    opacity: 0.8;
+    transform: scale(0.95);
+  }
+}
+
+.detail-avatar-hint {
+  font-size: 20rpx;
+  color: #BBB;
+  display: block;
   margin-bottom: 20rpx;
 }
 
@@ -597,6 +680,26 @@ onMounted(async () => {
   border-bottom: 1rpx solid #f5f5f5;
   .info-label { font-size: 26rpx; color: #999; }
   .info-value { font-size: 26rpx; color: #333; }
+  .phone-value { color: #1677FF; font-weight: 500; }
+}
+
+.detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.btn-message {
+  width: 100%;
+  height: 84rpx;
+  line-height: 84rpx;
+  background: linear-gradient(135deg, #1677FF, #4096FF);
+  color: #fff;
+  border-radius: 42rpx;
+  font-size: 30rpx;
+  border: none;
+
+  &:active { opacity: 0.85; }
 }
 
 .btn-exchange {
@@ -615,5 +718,88 @@ onMounted(async () => {
   color: #BBB;
   margin-top: 20rpx;
   display: block;
+}
+
+// ========== 消息弹窗 ==========
+.msg-modal {
+  width: 600rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 28rpx;
+}
+
+.msg-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 28rpx;
+}
+
+.msg-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 40rpx;
+  margin-right: 20rpx;
+  background: #F0F0F0;
+  flex-shrink: 0;
+}
+
+.msg-user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.msg-user-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1A1A1A;
+  display: block;
+}
+
+.msg-user-phone {
+  font-size: 24rpx;
+  color: #1677FF;
+  margin-top: 4rpx;
+  display: block;
+}
+
+.msg-textarea {
+  width: 100%;
+  min-height: 160rpx;
+  background: #F5F7FA;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  color: #333;
+  box-sizing: border-box;
+  margin-bottom: 28rpx;
+}
+
+.msg-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.btn-cancel {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  background: #F5F5F5;
+  color: #666;
+  border-radius: 38rpx;
+  font-size: 28rpx;
+  border: none;
+}
+
+.btn-send {
+  flex: 2;
+  height: 76rpx;
+  line-height: 76rpx;
+  background: linear-gradient(135deg, #1677FF, #4096FF);
+  color: #fff;
+  border-radius: 38rpx;
+  font-size: 28rpx;
+  border: none;
+
+  &[disabled] { background: #CCC; color: #999; }
 }
 </style>

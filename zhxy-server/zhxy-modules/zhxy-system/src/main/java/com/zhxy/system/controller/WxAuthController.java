@@ -493,12 +493,37 @@ public class WxAuthController {
     @GetMapping("/user/messages")
     public Result<PageResult<UserMessage>> getMessages(@RequestHeader("Authorization") String auth,
                                                         @RequestParam(defaultValue = "1") int page,
-                                                        @RequestParam(defaultValue = "20") int size) {
+                                                        @RequestParam(defaultValue = "20") int size,
+                                                        @RequestParam(required = false) Integer isRead) {
         Long userId = jwtUtils.getUserId(auth.substring(7));
         LambdaQueryWrapper<UserMessage> qw = new LambdaQueryWrapper<>();
-        qw.eq(UserMessage::getUserId, userId).orderByDesc(UserMessage::getCreateTime);
+        qw.eq(UserMessage::getUserId, userId);
+        if (isRead != null) qw.eq(UserMessage::getIsRead, isRead);
+        qw.orderByDesc(UserMessage::getCreateTime);
         Page<UserMessage> p = userMessageService.page(new Page<>(page, size), qw);
         return Result.ok(new PageResult<>(p.getTotal(), page, size, p.getRecords()));
+    }
+
+    @PutMapping("/user/messages/{id}/read")
+    public Result<?> markRead(@RequestHeader("Authorization") String auth, @PathVariable Long id) {
+        Long userId = jwtUtils.getUserId(auth.substring(7));
+        userMessageService.lambdaUpdate()
+                .eq(UserMessage::getId, id)
+                .eq(UserMessage::getUserId, userId)
+                .set(UserMessage::getIsRead, 1)
+                .update();
+        return Result.ok();
+    }
+
+    @PutMapping("/user/messages/read-all")
+    public Result<?> markAllRead(@RequestHeader("Authorization") String auth) {
+        Long userId = jwtUtils.getUserId(auth.substring(7));
+        userMessageService.lambdaUpdate()
+                .eq(UserMessage::getUserId, userId)
+                .eq(UserMessage::getIsRead, 0)
+                .set(UserMessage::getIsRead, 1)
+                .update();
+        return Result.ok();
     }
 
     @GetMapping("/user/messages/unread")
@@ -508,6 +533,40 @@ public class WxAuthController {
                 .eq(UserMessage::getUserId, userId)
                 .eq(UserMessage::getIsRead, 0).count();
         return Result.ok(Map.of("count", count));
+    }
+
+    @PostMapping("/user/messages/send")
+    public Result<?> sendMessage(@RequestHeader("Authorization") String auth,
+                                 @RequestBody Map<String, Object> body) {
+        Long fromUserId = jwtUtils.getUserId(auth.substring(7));
+        Long toUserId = Long.valueOf(body.get("toUserId").toString());
+        String content = (String) body.get("content");
+        if (StrUtil.isBlank(content)) return Result.fail("消息内容不能为空");
+        if (fromUserId.equals(toUserId)) return Result.fail("不能给自己发消息");
+
+        // 发送方消息（已发送记录）
+        AlumniUser toUser = alumniUserService.getById(toUserId);
+        UserMessage fromMsg = new UserMessage();
+        fromMsg.setUserId(fromUserId);
+        fromMsg.setTitle("你给 " + (toUser != null ? toUser.getRealName() : "校友") + " 发了一条消息");
+        fromMsg.setContent(content);
+        fromMsg.setMsgType("sent");
+        fromMsg.setRelatedId(toUserId);
+        fromMsg.setIsRead(1);
+        userMessageService.save(fromMsg);
+
+        // 接收方消息
+        AlumniUser fromUser = alumniUserService.getById(fromUserId);
+        UserMessage toMsg = new UserMessage();
+        toMsg.setUserId(toUserId);
+        toMsg.setTitle((fromUser != null ? fromUser.getRealName() : "校友") + " 给你发了一条消息");
+        toMsg.setContent(content);
+        toMsg.setMsgType("received");
+        toMsg.setRelatedId(fromUserId);
+        toMsg.setIsRead(0);
+        userMessageService.save(toMsg);
+
+        return Result.ok("发送成功");
     }
 
     @PostMapping("/upload/avatar")

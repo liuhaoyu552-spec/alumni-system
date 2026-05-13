@@ -1,5 +1,6 @@
 package com.zhxy.alumni.controller;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zhxy.alumni.entity.AlumniUser;
@@ -26,15 +27,21 @@ public class AlumniUserController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) Integer graduationYear) {
         LambdaQueryWrapper<AlumniUser> wrapper = new LambdaQueryWrapper<>();
-        if (keyword != null) {
+        if (StrUtil.isNotBlank(keyword)) {
             wrapper.and(w -> w.like(AlumniUser::getRealName, keyword)
                     .or().like(AlumniUser::getPhone, keyword)
-                    .or().like(AlumniUser::getCompany, keyword));
+                    .or().like(AlumniUser::getCompany, keyword)
+                    .or().like(AlumniUser::getMajor, keyword)
+                    .or().like(AlumniUser::getCollege, keyword)
+                    .or().like(AlumniUser::getPosition, keyword)
+                    .or().like(AlumniUser::getCurrentCity, keyword));
         }
-        if (college != null) wrapper.eq(AlumniUser::getEducation, college);
-        if (industry != null) wrapper.eq(AlumniUser::getIndustry, industry);
-        if (city != null) wrapper.eq(AlumniUser::getCurrentCity, city);
-        wrapper.orderByDesc(AlumniUser::getCreateTime);
+        if (StrUtil.isNotBlank(college)) wrapper.eq(AlumniUser::getCollege, college);
+        if (StrUtil.isNotBlank(industry)) wrapper.eq(AlumniUser::getIndustry, industry);
+        if (StrUtil.isNotBlank(city)) wrapper.eq(AlumniUser::getCurrentCity, city);
+        if (graduationYear != null) wrapper.eq(AlumniUser::getGraduationYear, graduationYear);
+        wrapper.eq(AlumniUser::getIdentityAuthStatus, 1)
+              .orderByDesc(AlumniUser::getCreateTime);
 
         Page<AlumniUser> pageResult = alumniUserService.page(new Page<>(page, size), wrapper);
         return Result.ok(new PageResult<>(pageResult.getTotal(), page, size, pageResult.getRecords()));

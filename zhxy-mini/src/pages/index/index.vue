@@ -56,6 +56,7 @@
       <view class="section-header news-header">
         <view class="section-bar news-bar" />
         <text class="section-title news-section-title">新闻资讯</text>
+        <view class="news-new-badge">New</view>
         <view class="news-dept-tag">校友会发布</view>
         <text class="section-more news-more" @click="goToList('news')">更多 ›</text>
       </view>
@@ -586,6 +587,18 @@ function goEnterpriseDetail(item) {
 .news-section-title {
   color: #C0392B;
   font-weight: 700;
+}
+
+.news-new-badge {
+  margin-left: 8rpx;
+  font-size: 18rpx;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #FF4D4F, #FF7875);
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  line-height: 1.4;
+  flex-shrink: 0;
 }
 
 .news-dept-tag {

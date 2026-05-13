@@ -126,9 +126,9 @@
         {
             "root": "subpages/news",
             "pages": [
-                { "path": "list", "style": { "navigationBarTitleText": "新闻资讯" } },
-                { "path": "detail", "style": { "navigationBarTitleText": "新闻详情" } },
-                { "path": "webview", "style": { "navigationBarTitleText": "" } }
+                { "path": "list", "style": { "navigationBarTitleText": "新闻资讯", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } },
+                { "path": "detail", "style": { "navigationBarTitleText": "新闻详情", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } },
+                { "path": "webview", "style": { "navigationBarTitleText": "", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } }
             ]
         },
         {
@@ -177,15 +177,15 @@
                 { "path": "about", "style": { "navigationBarTitleText": "关于系统" } },
                 { "path": "privacy", "style": { "navigationBarTitleText": "隐私政策" } },
                 { "path": "agreement", "style": { "navigationBarTitleText": "用户协议" } },
-                { "path": "activities", "style": { "navigationBarTitleText": "我的活动" } },
+                { "path": "activities", "style": { "navigationBarTitleText": "我的活动", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } },
                 { "path": "archive", "style": { "navigationStyle": "custom", "navigationBarTitleText": "学籍管理" } },
                 { "path": "cards", "style": { "navigationBarTitleText": "名片夹" } },
                 { "path": "classes", "style": { "navigationBarTitleText": "我的班级" } },
                 { "path": "coupons", "style": { "navigationBarTitleText": "优惠券" } },
-                { "path": "messages", "style": { "navigationBarTitleText": "消息中心" } },
+                { "path": "messages", "style": { "navigationBarTitleText": "我的消息", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } },
                 { "path": "orgs", "style": { "navigationStyle": "custom" } },
                 { "path": "points", "style": { "navigationBarTitleText": "我的积分" } },
-                { "path": "posts", "style": { "navigationBarTitleText": "我的帖子" } },
+                { "path": "posts", "style": { "navigationBarTitleText": "我的帖子", "navigationBarBackgroundColor": "#1677FF", "navigationBarTextStyle": "white" } },
                 { "path": "settings", "style": { "navigationBarTitleText": "账号设置" } }
             ]
         },

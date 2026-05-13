@@ -52,7 +52,7 @@ public class NameCardController {
         card.setContactCompany(contact.getCompany());
         card.setContactPosition(contact.getPosition());
         card.setContactPhone(contact.getPhone());
-        card.setContactCollege(contact.getEducation());
+        card.setContactCollege(contact.getCollege());
         nameCardMapper.insert(card);
 
         // 双向交换：对方的通讯录也自动加入当前用户
@@ -65,7 +65,7 @@ public class NameCardController {
         reverse.setContactCompany(me.getCompany());
         reverse.setContactPosition(me.getPosition());
         reverse.setContactPhone(me.getPhone());
-        reverse.setContactCollege(me.getEducation());
+        reverse.setContactCollege(me.getCollege());
         nameCardMapper.insert(reverse);
 
         // 积分奖励

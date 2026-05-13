@@ -40,7 +40,7 @@ public class SocialController {
         return jwtUtils.getUserId(token.substring(7));
     }
 
-    // ========== 找校友 ==========
+    // ========== 找校友（仅查已认证注册用户） ==========
     @GetMapping("/alumni/search")
     public Result<PageResult<AlumniUser>> searchAlumni(
             @RequestHeader("Authorization") String token,
@@ -52,20 +52,25 @@ public class SocialController {
         LambdaQueryWrapper<AlumniUser> qw = new LambdaQueryWrapper<>();
         if (StrUtil.isNotBlank(keyword)) {
             qw.and(w -> w.like(AlumniUser::getRealName, keyword)
+                    .or().like(AlumniUser::getPhone, keyword)
                     .or().like(AlumniUser::getCompany, keyword)
-                    .or().like(AlumniUser::getPhone, keyword));
+                    .or().like(AlumniUser::getMajor, keyword)
+                    .or().like(AlumniUser::getCollege, keyword)
+                    .or().like(AlumniUser::getPosition, keyword)
+                    .or().like(AlumniUser::getCurrentCity, keyword));
         }
         if (StrUtil.isNotBlank(city)) qw.eq(AlumniUser::getCurrentCity, city);
         if (StrUtil.isNotBlank(college)) qw.eq(AlumniUser::getCollege, college);
         if (StrUtil.isNotBlank(industry)) qw.eq(AlumniUser::getIndustry, industry);
         if (graduationYear != null) qw.eq(AlumniUser::getGraduationYear, graduationYear);
         if (StrUtil.isNotBlank(major)) qw.eq(AlumniUser::getMajor, major);
+        if (StrUtil.isNotBlank(alumniType)) qw.eq(AlumniUser::getAlumniType, alumniType);
         qw.eq(AlumniUser::getIdentityAuthStatus, 1)
           .orderByDesc(AlumniUser::getInfoCompleteness);
         Page<AlumniUser> p = alumniUserService.page(new Page<>(page, size), qw);
-        // 脱敏处理
+        // 脱敏处理：隐藏身份证号，保留手机号用于校友联系
         List<AlumniUser> records = p.getRecords().stream().peek(u -> {
-            u.setPhone(null); u.setIdCard(null); u.setOpenid(null);
+            u.setIdCard(null); u.setOpenid(null);
         }).collect(Collectors.toList());
         return Result.ok(new PageResult<>(p.getTotal(), page, size, records));
     }
@@ -79,7 +84,7 @@ public class SocialController {
         Map<String, Long> byIndustry = new HashMap<>();
         for (AlumniUser u : all) {
             if (StrUtil.isNotBlank(u.getCurrentCity())) byCity.merge(u.getCurrentCity(), 1L, Long::sum);
-            if (StrUtil.isNotBlank(u.getEducation())) byCollege.merge(u.getEducation(), 1L, Long::sum);
+            if (StrUtil.isNotBlank(u.getCollege())) byCollege.merge(u.getCollege(), 1L, Long::sum);
             if (StrUtil.isNotBlank(u.getIndustry())) byIndustry.merge(u.getIndustry(), 1L, Long::sum);
         }
         return Result.ok(Map.of("byCity", byCity, "byCollege", byCollege, "byIndustry", byIndustry));
@@ -351,16 +356,19 @@ public class SocialController {
     @GetMapping("/posts/my")
     public Result<PageResult<SquarePost>> myPosts(@RequestHeader("Authorization") String token,
                                                    @RequestParam(defaultValue = "1") int page,
-                                                   @RequestParam(defaultValue = "10") int size) {
+                                                   @RequestParam(defaultValue = "10") int size,
+                                                   @RequestParam(required = false) Integer status) {
         Long userId = getUserId(token);
         LambdaQueryWrapper<SquarePost> qw = new LambdaQueryWrapper<>();
-        qw.eq(SquarePost::getUserId, userId).orderByDesc(SquarePost::getCreateTime);
+        qw.eq(SquarePost::getUserId, userId);
+        if (status != null) qw.eq(SquarePost::getStatus, status);
+        qw.orderByDesc(SquarePost::getCreateTime);
         Page<SquarePost> p = postService.page(new Page<>(page, size), qw);
         return Result.ok(new PageResult<>(p.getTotal(), page, size, p.getRecords()));
     }
 
     @GetMapping("/activities/my")
-    public Result<PageResult<ActivityInfo>> myActivities(@RequestHeader("Authorization") String token,
+    public Result<PageResult<Map<String, Object>>> myActivities(@RequestHeader("Authorization") String token,
                                                           @RequestParam(defaultValue = "1") int page,
                                                           @RequestParam(defaultValue = "10") int size) {
         Long userId = getUserId(token);
@@ -373,7 +381,65 @@ public class SocialController {
         LambdaQueryWrapper<ActivityInfo> qw = new LambdaQueryWrapper<>();
         qw.in(ActivityInfo::getId, activityIds).orderByDesc(ActivityInfo::getStartTime);
         Page<ActivityInfo> p = activityService.page(new Page<>(page, size), qw);
-        return Result.ok(new PageResult<>(p.getTotal(), page, size, p.getRecords()));
+
+        // 收集签到状态
+        List<ActivitySignup> signups = signupService.lambdaQuery()
+                .eq(ActivitySignup::getUserId, userId)
+                .in(ActivitySignup::getActivityId, activityIds).list();
+        Map<Long, Integer> checkInMap = signups.stream()
+                .collect(Collectors.toMap(ActivitySignup::getActivityId, s -> s.getCheckInStatus() != null ? s.getCheckInStatus() : 0));
+
+        List<Map<String, Object>> enriched = p.getRecords().stream().map(act -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", act.getId());
+            m.put("title", act.getTitle());
+            m.put("coverImg", act.getCoverImg());
+            m.put("activityType", act.getActivityType());
+            m.put("startTime", act.getStartTime());
+            m.put("endTime", act.getEndTime());
+            m.put("address", act.getAddress());
+            m.put("maxParticipants", act.getMaxParticipants());
+            m.put("currentParticipants", act.getCurrentParticipants());
+            m.put("status", act.getStatus());
+            m.put("orgId", act.getOrgId());
+            long sc = signupService.lambdaQuery()
+                    .eq(ActivitySignup::getActivityId, act.getId())
+                    .eq(ActivitySignup::getSignupStatus, 1).count();
+            m.put("signupCount", sc);
+            m.put("checkedIn", checkInMap.getOrDefault(act.getId(), 0));
+            return m;
+        }).collect(Collectors.toList());
+        return Result.ok(new PageResult<>(p.getTotal(), page, size, enriched));
+    }
+
+    @GetMapping("/activities/published")
+    public Result<PageResult<Map<String, Object>>> myPublished(@RequestHeader("Authorization") String token,
+                                                         @RequestParam(defaultValue = "1") int page,
+                                                         @RequestParam(defaultValue = "10") int size) {
+        Long userId = getUserId(token);
+        LambdaQueryWrapper<ActivityInfo> qw = new LambdaQueryWrapper<>();
+        qw.eq(ActivityInfo::getCreateBy, userId).orderByDesc(ActivityInfo::getStartTime);
+        Page<ActivityInfo> p = activityService.page(new Page<>(page, size), qw);
+        List<Map<String, Object>> enriched = p.getRecords().stream().map(act -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", act.getId());
+            m.put("title", act.getTitle());
+            m.put("coverImg", act.getCoverImg());
+            m.put("activityType", act.getActivityType());
+            m.put("startTime", act.getStartTime());
+            m.put("endTime", act.getEndTime());
+            m.put("address", act.getAddress());
+            m.put("maxParticipants", act.getMaxParticipants());
+            m.put("currentParticipants", act.getCurrentParticipants());
+            m.put("status", act.getStatus());
+            long sc = signupService.lambdaQuery()
+                    .eq(ActivitySignup::getActivityId, act.getId())
+                    .eq(ActivitySignup::getSignupStatus, 1).count();
+            m.put("signupCount", sc);
+            m.put("checkedIn", 0);
+            return m;
+        }).collect(Collectors.toList());
+        return Result.ok(new PageResult<>(p.getTotal(), page, size, enriched));
     }
 
     @GetMapping("/classes/my")

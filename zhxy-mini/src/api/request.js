@@ -3,8 +3,10 @@ const ENV = {
   production: 'https://alumni.sqnu.edu.cn/api',
 };
 
-// 本地开发使用 localhost，发布时改为 ENV.production
-export const BASE_URL = ENV.development;
+// 本地开发：模拟器用 localhost，真机调试改为电脑局域网 IP（如 http://192.168.1.100:9000/api）
+// 发布时改为 ENV.production
+const DEV_URL = 'http://localhost:9000/api';
+export const BASE_URL = DEV_URL;
 
 let lastToastTime = 0;
 function showToastOnce(title) {
