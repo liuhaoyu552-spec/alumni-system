@@ -1,9 +1,7 @@
 "use strict";
 const common_vendor = require("../common/vendor.js");
-const ENV = {
-  development: "http://localhost:9000/api"
-};
-const BASE_URL = ENV.development;
+const DEV_URL = "http://localhost:9000/api";
+const BASE_URL = DEV_URL;
 let lastToastTime = 0;
 function showToastOnce(title) {
   const now = Date.now();
@@ -37,7 +35,7 @@ const request = (options) => {
             common_vendor.index.removeStorageSync("token");
             if (hasToken) {
               common_vendor.index.showToast({ title: "登录已过期，请重新登录", icon: "none" });
-              setTimeout(() => common_vendor.index.reLaunch({ url: "/pages/index/index" }), 1500);
+              setTimeout(() => common_vendor.index.reLaunch({ url: "/pages/auth/welcome" }), 1500);
             }
             reject(new Error("未登录"));
           } else {
@@ -49,14 +47,15 @@ const request = (options) => {
           common_vendor.index.removeStorageSync("token");
           if (hasToken) {
             common_vendor.index.showToast({ title: "登录已过期，请重新登录", icon: "none" });
-            setTimeout(() => common_vendor.index.reLaunch({ url: "/pages/index/index" }), 1500);
+            setTimeout(() => common_vendor.index.reLaunch({ url: "/pages/auth/welcome" }), 1500);
           }
           reject(new Error("未登录"));
         } else {
           let msg = "网络异常";
           try {
             const data = JSON.parse(res.data);
-            if (data.msg) msg = data.msg;
+            if (data.msg)
+              msg = data.msg;
           } catch (e) {
           }
           showToastOnce(msg);
@@ -72,8 +71,10 @@ const request = (options) => {
 };
 const get = (url, data) => request({ url, method: "GET", data });
 const post = (url, data) => request({ url, method: "POST", data });
+const put = (url, data) => request({ url, method: "PUT", data });
 const del = (url, data) => request({ url, method: "DELETE", data });
 exports.BASE_URL = BASE_URL;
 exports.del = del;
 exports.get = get;
 exports.post = post;
+exports.put = put;

@@ -42,6 +42,12 @@ const useUserStore = common_vendor.defineStore("user", {
         });
       });
     },
+    async passwordLogin(phone, password) {
+      const data = await api_request.post("/wx/login/password", { phone, password });
+      await this._saveLoginData(data);
+      this.needRegister = false;
+      return data;
+    },
     async _saveLoginData(data) {
       this.token = data.token;
       this.userId = data.userId;

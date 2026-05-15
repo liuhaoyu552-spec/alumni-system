@@ -9,34 +9,36 @@ if (!Array) {
 }
 const _easycom_u_icon = () => "../../node-modules/uview-plus/components/u-icon/u-icon.js";
 if (!Math) {
-  (_easycom_u_icon + ZhxyIcon + ZhxyEmptyState)();
+  _easycom_u_icon();
 }
-const ZhxyIcon = () => "../../components/zhxy-icon.js";
-const ZhxyEmptyState = () => "../../components/zhxy-empty-state.js";
 const _sfc_main = {
   __name: "index",
   setup(__props) {
     const userStore = store_user.useUserStore();
     const statusBarHeight = common_vendor.ref(20);
-    const banners = common_vendor.ref([]);
     const articles = common_vendor.ref([]);
     const styles = common_vendor.ref([]);
+    const albums = common_vendor.ref([]);
     const enterpriseList = common_vendor.ref([]);
-    const activityList = common_vendor.ref([]);
-    const stats = common_vendor.ref({ alumniCount: 0, orgCount: 0, activityCount: 0 });
-    const quickEntries = [
-      { key: "find", name: "找校友", color: "#1677FF", bg: "#E6F4FF", path: "/pages/find/alumni" },
-      { key: "org", name: "找组织", color: "#52C41A", bg: "#F0FFF4", path: "/pages/find/organization" },
-      { key: "class", name: "找班级", color: "#FA8C16", bg: "#FFF3E0", path: "/pages/find/class" },
-      { key: "card", name: "校友卡", color: "#722ED1", bg: "#F9F0FF", path: "/pages/alumni-card/index" },
-      { key: "album", name: "校友相册", color: "#EB2F96", bg: "#FFF0F6", path: "/subpages/service/album" },
-      { key: "activity", name: "校友活动", color: "#13C2C2", bg: "#E6FFFB", path: "/pages/activity/index" },
-      { key: "donate", name: "在线捐赠", color: "#F5222D", bg: "#FFF0F0", path: "/pages/donate/index" },
-      { key: "help", name: "互助广场", color: "#FAAD14", bg: "#FFFBE6", path: "/pages/help/index" }
+    const topNotice = common_vendor.ref(null);
+    const quickNav = [
+      { key: "register", name: "校友注册", icon: "edit-pen-fill", color: "#1677FF", bg: "#E6F4FF" },
+      { key: "card", name: "校友卡", icon: "coupon-fill", color: "#52C41A", bg: "#F0FFF4" },
+      { key: "return", name: "返校服务", icon: "car-fill", color: "#FA8C16", bg: "#FFF3E0" },
+      { key: "donate", name: "公益支持", icon: "heart-fill", color: "#F5222D", bg: "#FFF0F0" },
+      { key: "anniv", name: "校庆专题", icon: "star-fill", color: "#722ED1", bg: "#F9F0FF" },
+      { key: "anniv-web", name: "校庆网", icon: "gift-fill", color: "#13C2C2", bg: "#E6FFFB" },
+      { key: "school-web", name: "学校官网", icon: "home-fill", color: "#2F54EB", bg: "#EEF0FF" },
+      { key: "old-photo", name: "老照片", icon: "camera-fill", color: "#EB2F96", bg: "#FFF0F6" }
     ];
-    common_vendor.onMounted(async () => {
+    common_vendor.onMounted(() => {
       const systemInfo = common_vendor.index.getSystemInfoSync();
       statusBarHeight.value = systemInfo.statusBarHeight || 20;
+      setTimeout(() => {
+        doLogin();
+      }, 300);
+    });
+    async function doLogin() {
       try {
         await userStore.loginIfNeeded();
         if (userStore.needRegister) {
@@ -47,45 +49,39 @@ const _sfc_main = {
         console.error("Login failed:", e);
       }
       if (userStore.token) {
-        loadData();
+        loadAllData();
       }
-    });
-    async function loadData() {
+    }
+    async function loadAllData() {
       try {
-        const res = await api_request.get("/admin/alumni/stats/overview");
-        if (res) {
-          stats.value = {
-            alumniCount: res.totalAlumni || res.alumniCount || 0,
-            orgCount: res.totalOrganizations || res.orgCount || 0,
-            activityCount: res.activityCount || 0
-          };
+        const res = await api_request.get("/cms/wx/notices", { page: 1, size: 1 });
+        if (res && res.records && res.records.length) {
+          topNotice.value = res.records[0];
         }
       } catch (e) {
       }
       try {
-        const res = await api_request.get("/cms/wx/articles", { page: 1, size: 5 });
-        if (res && res.records) {
+        const res = await api_request.get("/cms/wx/news", { page: 1, size: 5 });
+        if (res && res.records)
           articles.value = res.records;
-          banners.value = res.records.filter((a) => a.coverImg).map((a) => ({ image: a.coverImg }));
-        }
       } catch (e) {
       }
       try {
-        const res = await api_request.get("/cms/styles", { page: 1, size: 6, status: 1 });
+        const res = await api_request.get("/cms/wx/styles", { page: 1, size: 6 });
         if (res && res.records)
           styles.value = res.records;
       } catch (e) {
       }
       try {
-        const res = await api_request.get("/wx/social/enterprises", { page: 1, size: 3 });
+        const res = await api_request.get("/wx/social/albums", { page: 1, size: 6 });
         if (res && res.records)
-          enterpriseList.value = res.records;
+          albums.value = res.records;
       } catch (e) {
       }
       try {
-        const res = await api_request.get("/wx/social/activities", { page: 1, size: 3, status: 1 });
+        const res = await api_request.get("/wx/social/enterprises", { page: 1, size: 6 });
         if (res && res.records)
-          activityList.value = res.records;
+          enterpriseList.value = res.records;
       } catch (e) {
       }
     }
@@ -94,125 +90,188 @@ const _sfc_main = {
         return "";
       return String(str).slice(0, 10);
     }
-    function navigateTo(path) {
-      common_vendor.index.navigateTo({ url: path });
-    }
-    function goToMessage() {
-      common_vendor.index.navigateTo({ url: "/subpages/user/messages" });
+    function handleNavClick(item) {
+      if (item.key === "register") {
+        common_vendor.index.navigateTo({ url: "/pages/alumni-card/index?from=register" });
+        return;
+      }
+      const map = {
+        card: "/pages/alumni-card/index",
+        return: "/pages/booking/index",
+        donate: "/pages/donate/index",
+        anniv: "/pages/activity/index",
+        "anniv-web": "/subpages/service/home",
+        "school-web": "/subpages/service/home",
+        "old-photo": "/subpages/service/album"
+      };
+      const path = map[item.key];
+      if (path) {
+        common_vendor.index.navigateTo({ url: path });
+      } else {
+        common_vendor.index.showToast({ title: "功能开发中", icon: "none" });
+      }
     }
     function goToSearch() {
       common_vendor.index.navigateTo({ url: "/subpages/search/index" });
+    }
+    function goToMessages() {
+      common_vendor.index.navigateTo({ url: "/subpages/user/messages" });
+    }
+    function goNotice(item) {
+      if (!item || !item.id)
+        return;
+      common_vendor.index.navigateTo({ url: `/subpages/news/detail?id=${item.id}&type=notice` });
+    }
+    function goArticle(item) {
+      if (!item || !item.id)
+        return;
+      if (item.newsType === 1 && item.sourceUrl) {
+        common_vendor.index.navigateTo({ url: `/subpages/news/webview?url=${encodeURIComponent(item.sourceUrl)}` });
+        return;
+      }
+      common_vendor.index.navigateTo({ url: `/subpages/news/detail?id=${item.id}` });
+    }
+    function goToList(type) {
+      const map = {
+        news: "/subpages/news/list",
+        style: "/pages/famous/list",
+        album: "/subpages/service/album",
+        enterprise: "/pages/find/enterprise"
+      };
+      const path = map[type];
+      if (path) {
+        common_vendor.index.navigateTo({ url: path });
+      }
+    }
+    function goStyleDetail(item) {
+      if (item.id) {
+        common_vendor.index.navigateTo({ url: `/pages/famous/detail?id=${item.id}` });
+      }
+    }
+    function goAlbumDetail(item) {
+      if (item.id) {
+        common_vendor.index.navigateTo({ url: `/subpages/service/album-detail?id=${item.id}` });
+      }
+    }
+    function resolveImageUrl(url) {
+      if (!url)
+        return "";
+      if (url.startsWith("http"))
+        return url;
+      if (url.startsWith("/uploads/")) {
+        return api_request.BASE_URL.replace("/api", "") + url;
+      }
+      return url;
+    }
+    function goEnterpriseDetail(item) {
+      if (item.id) {
+        common_vendor.index.navigateTo({ url: `/pages/find/enterprise-detail?id=${item.id}` });
+      }
     }
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: common_assets._imports_0$1,
         b: common_assets._imports_0,
         c: common_vendor.p({
+          name: "search",
+          size: "40",
+          color: "#fff"
+        }),
+        d: common_vendor.o(goToSearch, "89"),
+        e: common_vendor.p({
           name: "bell",
           size: "40",
           color: "#fff"
         }),
-        d: common_vendor.o(goToMessage, "78"),
-        e: common_vendor.p({
-          name: "search",
-          size: "32",
-          color: "#999"
-        }),
-        f: common_vendor.o(goToSearch, "5b"),
+        f: common_vendor.o(goToMessages, "ef"),
         g: statusBarHeight.value + "px",
-        h: common_vendor.t(stats.value.alumniCount || "--"),
-        i: common_vendor.t(stats.value.orgCount || "--"),
-        j: common_vendor.t(stats.value.activityCount || "--"),
-        k: common_vendor.f(quickEntries, (item, k0, i0) => {
+        h: common_assets._imports_0,
+        i: common_vendor.f(quickNav, (item, k0, i0) => {
           return {
             a: "83a5a03c-2-" + i0,
             b: common_vendor.p({
-              type: "service",
-              name: item.key,
-              size: 44,
+              name: item.icon,
+              size: item.size || 42,
               color: item.color
             }),
             c: item.bg,
             d: common_vendor.t(item.name),
             e: item.key,
-            f: common_vendor.o(($event) => navigateTo(item.path), item.key)
+            f: common_vendor.o(($event) => handleNavClick(item), item.key)
           };
         }),
-        l: common_vendor.o(($event) => navigateTo("/pages/service/index"), "62"),
-        m: articles.value.length
+        j: topNotice.value
+      }, topNotice.value ? {
+        k: common_vendor.p({
+          name: "bell-fill",
+          size: "36",
+          color: "#FA8C16"
+        }),
+        l: common_vendor.t(topNotice.value.title),
+        m: common_vendor.p({
+          name: "arrow-right",
+          size: "28",
+          color: "#CCC"
+        }),
+        n: common_vendor.o(($event) => goNotice(topNotice.value), "67")
+      } : {}, {
+        o: common_vendor.o(($event) => goToList("news"), "23"),
+        p: articles.value.length
       }, articles.value.length ? {
-        n: common_vendor.f(articles.value.slice(0, 4), (item, idx, i0) => {
+        q: common_vendor.f(articles.value.slice(0, 4), (item, idx, i0) => {
           return common_vendor.e({
-            a: common_vendor.t(item.title),
-            b: common_vendor.t(formatDate(item.publishTime || item.createTime)),
-            c: item.coverImg
+            a: item.coverImg
           }, item.coverImg ? {
-            d: item.coverImg
+            b: item.coverImg
           } : {}, {
-            e: idx
+            c: common_vendor.t(item.title),
+            d: item.newsType === 1
+          }, item.newsType === 1 ? {} : {}, {
+            e: common_vendor.t(formatDate(item.publishTime || item.createTime)),
+            f: item.viewCount
+          }, item.viewCount ? {
+            g: common_vendor.t(item.viewCount)
+          } : {}, {
+            h: idx,
+            i: common_vendor.o(($event) => goArticle(item), idx)
           });
         })
-      } : {
-        o: common_vendor.p({
-          description: "暂无要闻"
-        })
-      }, {
-        p: styles.value.length
+      } : {}, {
+        r: common_vendor.o(($event) => goToList("style"), "97"),
+        s: styles.value.length
       }, styles.value.length ? {
-        q: common_vendor.f(styles.value, (item, idx, i0) => {
+        t: common_vendor.f(styles.value, (item, idx, i0) => {
           return {
-            a: item.avatar || item.coverImage || "/static/images/default-avatar.png",
-            b: common_vendor.t(item.name || item.title),
-            c: common_vendor.t(item.description || item.subtitle),
-            d: idx
+            a: item.coverImg || "/static/images/default-avatar.png",
+            b: common_vendor.t(item.title || ""),
+            c: common_vendor.t(item.summary || ""),
+            d: idx,
+            e: common_vendor.o(($event) => goStyleDetail(item), idx)
           };
         })
       } : {}, {
-        r: enterpriseList.value.length
+        v: common_vendor.o(($event) => goToList("album"), "01"),
+        w: albums.value.length
+      }, albums.value.length ? {
+        x: common_vendor.f(albums.value, (item, idx, i0) => {
+          return {
+            a: resolveImageUrl(item.coverImg) || "/static/images/default-banner.png",
+            b: common_vendor.t(item.albumName || ""),
+            c: idx,
+            d: common_vendor.o(($event) => goAlbumDetail(item), idx)
+          };
+        })
+      } : {}, {
+        y: common_vendor.o(($event) => goToList("enterprise"), "69"),
+        z: enterpriseList.value.length
       }, enterpriseList.value.length ? {
-        s: common_vendor.o(($event) => navigateTo("/pages/find/enterprise"), "05"),
-        t: common_vendor.f(enterpriseList.value.slice(0, 3), (item, idx, i0) => {
+        A: common_vendor.f(enterpriseList.value, (item, idx, i0) => {
           return {
             a: item.logo || "/static/images/default-enterprise.png",
-            b: common_vendor.t(item.enterpriseName),
-            c: common_vendor.t(item.industry),
-            d: "83a5a03c-4-" + i0,
-            e: idx,
-            f: common_vendor.o(($event) => navigateTo("/pages/find/enterprise"), idx)
+            b: common_vendor.t(item.enterpriseName || item.name),
+            c: idx,
+            d: common_vendor.o(($event) => goEnterpriseDetail(item), idx)
           };
-        }),
-        v: common_vendor.p({
-          name: "arrow-right",
-          size: "24",
-          color: "#CCCCCC"
-        })
-      } : {}, {
-        w: activityList.value.length
-      }, activityList.value.length ? {
-        x: common_vendor.o(($event) => navigateTo("/pages/activity/index"), "79"),
-        y: common_vendor.f(activityList.value.slice(0, 3), (item, idx, i0) => {
-          return {
-            a: item.cover || item.posterUrl || "/static/images/default-activity.png",
-            b: common_vendor.t(item.title),
-            c: "83a5a03c-5-" + i0,
-            d: common_vendor.t(item.startTime),
-            e: "83a5a03c-6-" + i0,
-            f: common_vendor.t(item.address),
-            g: common_vendor.t(item.status === 1 ? "进行中" : item.status === 0 ? "即将开始" : "已结束"),
-            h: common_vendor.n("tag-" + (item.status || 0)),
-            i: idx,
-            j: common_vendor.o(($event) => navigateTo("/subpages/activity/detail?id=" + item.id), idx)
-          };
-        }),
-        z: common_vendor.p({
-          name: "clock",
-          size: "22",
-          color: "#999"
-        }),
-        A: common_vendor.p({
-          name: "map",
-          size: "22",
-          color: "#999"
         })
       } : {});
     };

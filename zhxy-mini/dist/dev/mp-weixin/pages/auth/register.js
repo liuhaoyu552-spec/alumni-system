@@ -30,15 +30,18 @@ const _sfc_main = {
         common_vendor.index.login({
           provider: "weixin",
           success: (res) => {
-            if (res.code) resolve(res.code);
-            else reject(new Error("wx.login returned no code"));
+            if (res.code)
+              resolve(res.code);
+            else
+              reject(new Error("wx.login returned no code"));
           },
           fail: reject
         });
       });
     }
     async function ensureLogin() {
-      if (userStore.token) return;
+      if (userStore.token)
+        return;
       try {
         await userStore.wxLogin();
       } catch (e) {
@@ -63,12 +66,18 @@ const _sfc_main = {
       try {
         await ensureLogin();
         const wxCode = await getWxCode();
-        await api_request.post("/wx/register", {
+        const res = await api_request.post("/wx/register", {
           username: username.value.trim(),
           phone: phone.value,
           password: password.value,
           code: wxCode
         });
+        if (res.token) {
+          userStore.token = res.token;
+          userStore.userId = res.userId;
+          common_vendor.index.setStorageSync("token", res.token);
+          common_vendor.index.setStorageSync("userId", res.userId);
+        }
         common_vendor.index.showToast({ title: "注册成功", icon: "success" });
         await userStore.fetchUserInfo();
         step.value = 1;
@@ -99,13 +108,28 @@ const _sfc_main = {
         }
       });
     }
+    function takePhoto() {
+      common_vendor.index.chooseImage({
+        count: 1,
+        sizeType: ["compressed"],
+        sourceType: ["camera"],
+        success: (res) => {
+          const tempFilePath = res.tempFilePaths[0];
+          avatarUrl.value = tempFilePath;
+          avatarFile.value = tempFilePath;
+        },
+        fail: () => {
+          common_vendor.index.showToast({ title: "取消拍照", icon: "none" });
+        }
+      });
+    }
     async function handleSubmitAvatar(skip) {
       uploadingAvatar.value = true;
       try {
         if (avatarFile.value && skip !== "skip") {
           try {
             const token = common_vendor.index.getStorageSync("token");
-            await new Promise((resolve, reject) => {
+            const uploadRes = await new Promise((resolve, reject) => {
               common_vendor.index.uploadFile({
                 url: api_request.BASE_URL + "/wx/upload/avatar",
                 filePath: avatarFile.value,
@@ -115,7 +139,7 @@ const _sfc_main = {
                   try {
                     const data = JSON.parse(res.data);
                     if (data.code === 200)
-                      resolve(data);
+                      resolve(data.data);
                     else
                       reject(new Error(data.msg || "上传失败"));
                   } catch (e) {
@@ -125,6 +149,9 @@ const _sfc_main = {
                 fail: reject
               });
             });
+            if (uploadRes && uploadRes.avatar) {
+              userStore.userInfo = { ...userStore.userInfo, avatar: uploadRes.avatar };
+            }
             await userStore.fetchUserInfo();
           } catch (e) {
             console.error("头像上传失败:", e);
@@ -138,106 +165,132 @@ const _sfc_main = {
     function goToUser() {
       common_vendor.index.switchTab({ url: "/pages/user/index" });
     }
+    function goLogin() {
+      common_vendor.index.redirectTo({ url: "/pages/auth/login" });
+    }
+    function goBack() {
+      if (step.value === 1) {
+        step.value = 0;
+        return;
+      }
+      common_vendor.index.redirectTo({ url: "/pages/auth/welcome" });
+    }
     function navigateTo(path) {
       common_vendor.index.navigateTo({ url: path });
     }
     return (_ctx, _cache) => {
       return common_vendor.e({
-        a: step.value === 1 ? 1 : "",
-        b: common_vendor.t(step.value === 2 ? "" : "2"),
-        c: step.value === 2
+        a: common_vendor.p({
+          name: "arrow-left",
+          size: "40",
+          color: "#333"
+        }),
+        b: common_vendor.o(goBack, "69"),
+        c: step.value === 1 ? 1 : "",
+        d: common_vendor.t(step.value === 2 ? "" : "2"),
+        e: step.value === 2
       }, step.value === 2 ? {
-        d: common_vendor.p({
+        f: common_vendor.p({
           name: "checkmark",
           size: "24",
           color: "#fff"
         })
       } : {}, {
-        e: step.value === 1 ? 1 : "",
-        f: step.value === 2 ? 1 : "",
-        g: step.value === 0
+        g: step.value === 1 ? 1 : "",
+        h: step.value === 2 ? 1 : "",
+        i: step.value === 0
       }, step.value === 0 ? {
-        h: common_vendor.p({
+        j: common_vendor.p({
           name: "account",
           size: "36",
           color: "#1677FF"
         }),
-        i: username.value,
-        j: common_vendor.o(($event) => username.value = $event.detail.value, "1b"),
-        k: common_vendor.p({
+        k: username.value,
+        l: common_vendor.o(($event) => username.value = $event.detail.value, "ad"),
+        m: common_vendor.p({
           name: "phone",
           size: "36",
           color: "#1677FF"
         }),
-        l: phone.value,
-        m: common_vendor.o(($event) => phone.value = $event.detail.value, "eb"),
-        n: common_vendor.p({
+        n: phone.value,
+        o: common_vendor.o(($event) => phone.value = $event.detail.value, "e3"),
+        p: common_vendor.p({
           name: "lock-fill",
           size: "36",
           color: "#1677FF"
         }),
-        o: !showPwd.value,
-        p: password.value,
-        q: common_vendor.o(($event) => password.value = $event.detail.value, "f6"),
-        r: common_vendor.o(($event) => showPwd.value = !showPwd.value, "d9"),
-        s: common_vendor.p({
+        q: !showPwd.value,
+        r: password.value,
+        s: common_vendor.o(($event) => password.value = $event.detail.value, "ed"),
+        t: common_vendor.o(($event) => showPwd.value = !showPwd.value, "8f"),
+        v: common_vendor.p({
           name: showPwd.value ? "eye" : "eye-off",
           size: "36",
           color: "#BBBBBB"
         }),
-        t: common_vendor.p({
+        w: common_vendor.p({
           name: "lock-fill",
           size: "36",
           color: "#1677FF"
         }),
-        v: !showPwd.value,
-        w: confirmPwd.value,
-        x: common_vendor.o(($event) => confirmPwd.value = $event.detail.value, "81"),
-        y: common_vendor.o(handleRegister, "0a"),
-        z: submitting.value
+        x: !showPwd.value,
+        y: confirmPwd.value,
+        z: common_vendor.o(($event) => confirmPwd.value = $event.detail.value, "09"),
+        A: common_vendor.o(handleRegister, "c5"),
+        B: submitting.value
       } : {}, {
-        A: step.value === 1
+        C: step.value === 1
       }, step.value === 1 ? common_vendor.e({
-        B: avatarUrl.value
+        D: avatarUrl.value
       }, avatarUrl.value ? {
-        C: avatarUrl.value
+        E: avatarUrl.value
       } : {
-        D: common_vendor.p({
+        F: common_vendor.p({
           name: "camera",
           size: "64",
           color: "#CCCCCC"
         })
       }, {
-        E: common_vendor.o(($event) => showAvatarSheet.value = true, "d1"),
-        F: common_vendor.p({
+        G: common_vendor.o(($event) => showAvatarSheet.value = true, "e4"),
+        H: common_vendor.p({
           name: "weixin-fill",
           size: "40",
           color: "#09BB07"
         }),
-        G: common_vendor.o(onChooseAvatar, "59"),
-        H: common_vendor.p({
+        I: common_vendor.o(onChooseAvatar, "56"),
+        J: common_vendor.p({
           name: "photo",
           size: "40",
           color: "#1677FF"
         }),
-        I: common_vendor.o(chooseFromAlbum, "97"),
-        J: common_vendor.o(($event) => handleSubmitAvatar(), "d4"),
-        K: uploadingAvatar.value,
-        L: common_vendor.o(($event) => handleSubmitAvatar("skip"), "f0")
+        K: common_vendor.o(chooseFromAlbum, "6d"),
+        L: common_vendor.p({
+          name: "camera-fill",
+          size: "40",
+          color: "#FA8C16"
+        }),
+        M: common_vendor.o(takePhoto, "7e"),
+        N: common_vendor.o(($event) => handleSubmitAvatar(), "a6"),
+        O: uploadingAvatar.value,
+        P: common_vendor.o(($event) => handleSubmitAvatar("skip"), "28")
       }) : {}, {
-        M: step.value === 2
+        Q: step.value === 2
       }, step.value === 2 ? {
-        N: common_vendor.p({
+        R: common_vendor.p({
           name: "checkmark-circle-fill",
           size: "72",
           color: "#52C41A"
         }),
-        O: common_vendor.o(goToUser, "a4")
+        S: common_vendor.o(goToUser, "be")
       } : {}, {
-        P: step.value === 0
+        T: step.value === 0
       }, step.value === 0 ? {
-        Q: common_vendor.o(($event) => navigateTo("/subpages/user/agreement"), "0f"),
-        R: common_vendor.o(($event) => navigateTo("/subpages/user/privacy"), "8b")
+        U: common_vendor.o(($event) => navigateTo("/subpages/user/agreement"), "ef"),
+        V: common_vendor.o(($event) => navigateTo("/subpages/user/privacy"), "70")
+      } : {}, {
+        W: step.value === 0
+      }, step.value === 0 ? {
+        X: common_vendor.o(goLogin, "69")
       } : {});
     };
   }

@@ -45,7 +45,7 @@ public class WxAuthController {
     private static final Pattern PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
     private static final String SMS_CODE_PREFIX = "sms:code:";
 
-    /** Redis 不可用时的内存级验证码兜底 */
+    /** Redis 不可用时的内存级验证码兜底，value 为 code|expireTimestamp */
     private static final ConcurrentHashMap<String, String> SMS_CODE_FALLBACK = new ConcurrentHashMap<>();
 
     private final AlumniUserService alumniUserService;
@@ -123,15 +123,24 @@ public class WxAuthController {
             return Result.fail("密码不能为空");
         }
 
-        AlumniUser user = alumniUserService.lambdaQuery()
-                .eq(AlumniUser::getPhone, phone).one();
-
-        if (user == null) {
+        // 优先取已设置密码的最新记录，避免微信登录产生的空密码记录干扰
+        List<AlumniUser> users = alumniUserService.lambdaQuery()
+                .eq(AlumniUser::getPhone, phone)
+                .isNotNull(AlumniUser::getPassword)
+                .ne(AlumniUser::getPassword, "")
+                .orderByDesc(AlumniUser::getLastLoginTime)
+                .last("LIMIT 1")
+                .list();
+        if (users.isEmpty()) {
+            // 没有已设密码的账号，检查是否至少存在该手机号的记录
+            long phoneCount = alumniUserService.lambdaQuery()
+                    .eq(AlumniUser::getPhone, phone).count();
+            if (phoneCount > 0) {
+                return Result.fail("该账号未设置密码，请使用微信登录后设置密码");
+            }
             return Result.fail("该手机号尚未注册");
         }
-        if (StrUtil.isBlank(user.getPassword())) {
-            return Result.fail("该账号未设置密码，请使用微信登录后设置密码");
-        }
+        AlumniUser user = users.get(0);
         if (!passwordEncoder.matches(password, user.getPassword())) {
             return Result.fail("密码不正确");
         }
@@ -268,12 +277,19 @@ public class WxAuthController {
             stringRedisTemplate.opsForValue().set(SMS_CODE_PREFIX + phone, code, Duration.ofMinutes(5));
         } catch (Exception e) {
             log.warn("Redis不可用，使用内存存储验证码: phone={}", phone);
-            SMS_CODE_FALLBACK.put(phone, code);
+            long expireTs = System.currentTimeMillis() + 5 * 60 * 1000;
+            SMS_CODE_FALLBACK.put(phone, code + "|" + expireTs);
+            // 清理过期条目
+            SMS_CODE_FALLBACK.entrySet().removeIf(entry -> {
+                try {
+                    String[] parts = entry.getValue().split("\\|");
+                    return parts.length == 2 && Long.parseLong(parts[1]) < System.currentTimeMillis();
+                } catch (Exception ex) { return true; }
+            });
         }
     }
 
     private boolean verifySmsCode(String phone, String code) {
-        // 先查 Redis
         try {
             String cached = stringRedisTemplate.opsForValue().get(SMS_CODE_PREFIX + phone);
             if (cached != null && cached.equals(code)) {
@@ -284,9 +300,17 @@ public class WxAuthController {
         } catch (Exception e) {
             log.warn("Redis查询失败，尝试内存验证码: phone={}", phone);
         }
-        // Redis 不可用或无数据时，兜底查内存
         String fallback = SMS_CODE_FALLBACK.remove(phone);
-        return fallback != null && fallback.equals(code);
+        if (fallback != null) {
+            String[] parts = fallback.split("\\|");
+            if (parts.length == 2) {
+                try {
+                    if (Long.parseLong(parts[1]) < System.currentTimeMillis()) return false;
+                } catch (Exception e) { return false; }
+                return parts[0].equals(code);
+            }
+        }
+        return false;
     }
 
     @PostMapping("/register")
@@ -322,11 +346,13 @@ public class WxAuthController {
 
         if (isReregister) {
             // 检查是否为管理员预录入的校友（手机号匹配），自动认证
-            AlumniUser adminRecord = alumniUserService.lambdaQuery()
+            List<AlumniUser> adminRecords = alumniUserService.lambdaQuery()
                     .eq(AlumniUser::getPhone, phone)
                     .eq(AlumniUser::getIdentityAuthStatus, 1)
                     .notIn(AlumniUser::getId, List.of(userId))
-                    .one();
+                    .last("LIMIT 1")
+                    .list();
+            AlumniUser adminRecord = adminRecords.isEmpty() ? null : adminRecords.get(0);
 
             // 非管理员录入的其他用户已绑定该手机号则拒绝
             if (adminRecord == null) {
@@ -359,6 +385,12 @@ public class WxAuthController {
             newUser.setLastLoginTime(LocalDateTime.now());
             alumniUserService.save(newUser);
 
+            // 旧用户不再与当前微信绑定，清除openid避免冲突
+            alumniUserService.lambdaUpdate()
+                    .eq(AlumniUser::getId, user.getId())
+                    .set(AlumniUser::getOpenid, null)
+                    .update();
+
             // 自动创建校友卡
             if (adminRecord != null) {
                 AlumniCard card = new AlumniCard();
@@ -390,11 +422,13 @@ public class WxAuthController {
 
         // 首次注册：更新当前用户记录
         // 先检查是否为管理员预录入的校友（手机号匹配），自动认证并颁发校友卡
-        AlumniUser adminRecord = alumniUserService.lambdaQuery()
+        List<AlumniUser> adminRecords2 = alumniUserService.lambdaQuery()
                 .eq(AlumniUser::getPhone, phone)
                 .eq(AlumniUser::getIdentityAuthStatus, 1)
                 .ne(AlumniUser::getId, userId)
-                .one();
+                .last("LIMIT 1")
+                .list();
+        AlumniUser adminRecord = adminRecords2.isEmpty() ? null : adminRecords2.get(0);
 
         // 非管理员录入的其他用户已绑定该手机号则拒绝
         if (adminRecord == null) {

@@ -7,7 +7,10 @@ import com.zhxy.alumni.entity.AlumniUser;
 import com.zhxy.alumni.service.AlumniUserService;
 import com.zhxy.common.core.PageResult;
 import com.zhxy.common.core.Result;
+import com.zhxy.common.exception.BusinessException;
+import com.zhxy.common.security.JwtUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class AlumniUserController {
 
     private final AlumniUserService alumniUserService;
+    private final JwtUtils jwtUtils;
 
     @GetMapping("/page")
     public Result<PageResult<AlumniUser>> page(
@@ -53,7 +57,16 @@ public class AlumniUserController {
     }
 
     @PutMapping
-    public Result<?> update(@RequestBody AlumniUser alumniUser) {
+    public Result<?> update(@RequestHeader(value = "Authorization", required = false) String auth,
+                            @RequestBody AlumniUser alumniUser) {
+        Long tokenUserId = null;
+        if (StrUtil.isNotBlank(auth) && auth.startsWith("Bearer ")) {
+            tokenUserId = jwtUtils.getUserId(auth.substring(7));
+        }
+        boolean isAdmin = tokenUserId != null && "admin".equals(jwtUtils.getRole(auth.substring(7)));
+        if (!isAdmin && (tokenUserId == null || !tokenUserId.equals(alumniUser.getId()))) {
+            throw new BusinessException(403, "只能修改自己的信息");
+        }
         alumniUserService.updateById(alumniUser);
         return Result.ok();
     }

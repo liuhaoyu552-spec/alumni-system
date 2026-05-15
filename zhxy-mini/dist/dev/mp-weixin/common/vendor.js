@@ -1543,7 +1543,7 @@ const getAppBaseInfo = {
     extend(toRes, parameters);
   }
 };
-const getWindowInfo = {
+const getWindowInfo$1 = {
   returnValue: (fromRes, toRes) => {
     addSafeAreaInsets(fromRes, toRes);
     toRes = extend(toRes, {
@@ -1765,7 +1765,7 @@ var protocols = /* @__PURE__ */ Object.freeze({
   getDeviceInfo,
   getSystemInfo,
   getSystemInfoSync,
-  getWindowInfo,
+  getWindowInfo: getWindowInfo$1,
   offError,
   onError,
   onSocketMessage,
@@ -6644,6 +6644,34 @@ function vFor(source, renderItem) {
   }
   return ret;
 }
+function renderSlot(name, props2 = {}, key) {
+  const instance = getCurrentInstance();
+  const { parent, isMounted, ctx: { $scope } } = instance;
+  const vueIds = ($scope.properties || $scope.props).uI;
+  if (!vueIds) {
+    return;
+  }
+  if (!parent && !isMounted) {
+    onMounted(() => {
+      renderSlot(name, props2, key);
+    }, instance);
+    return;
+  }
+  const invoker = findScopedSlotInvoker(vueIds, instance);
+  if (invoker) {
+    invoker(name, props2, key);
+  }
+}
+function findScopedSlotInvoker(vueId, instance) {
+  let parent = instance.parent;
+  while (parent) {
+    const invokers = parent.$ssi;
+    if (invokers && invokers[vueId]) {
+      return invokers[vueId];
+    }
+    parent = parent.parent;
+  }
+}
 function withModelModifiers(fn, { number: number2, trim: trim2 }, isComponent = false) {
   if (isComponent) {
     return (...args) => {
@@ -6667,6 +6695,7 @@ function withModelModifiers(fn, { number: number2, trim: trim2 }, isComponent = 
 }
 const o = (value, key) => vOn(value, key);
 const f = (source, renderItem) => vFor(source, renderItem);
+const r = (name, props2, key) => renderSlot(name, props2, key);
 const s = (value) => stringifyStyle(value);
 const e = (target, ...sources) => extend(target, ...sources);
 const n = (value) => normalizeClass(value);
@@ -8180,6 +8209,11 @@ const onLaunch = /* @__PURE__ */ createLifeCycleHook(
   1
   /* HookFlags.APP */
 );
+const onLoad = /* @__PURE__ */ createLifeCycleHook(
+  ON_LOAD,
+  2
+  /* HookFlags.PAGE */
+);
 const icons = {
   "uicon-level": "",
   "uicon-column-line": "",
@@ -9259,6 +9293,18 @@ const test = {
   regExp,
   string
 };
+function sleep(value = 30) {
+  return new Promise((resolve2) => {
+    setTimeout(() => {
+      resolve2();
+    }, value);
+  });
+}
+function getWindowInfo() {
+  let ret = {};
+  ret = index.getWindowInfo();
+  return ret;
+}
 function $parent(name = void 0) {
   let parent = this.$parent;
   while (parent) {
@@ -11799,7 +11845,7 @@ const Upload = {
     videoPreviewObjectFit: "cover"
   }
 };
-const props$3 = {
+const props$a = {
   ...ActionSheet,
   ...Album,
   ...Alert,
@@ -11892,7 +11938,7 @@ const props$3 = {
 };
 function setConfig(configs) {
   shallowMerge(config, configs.config || {});
-  shallowMerge(props$3, configs.props || {});
+  shallowMerge(props$a, configs.props || {});
   shallowMerge(color$3, configs.color || {});
   shallowMerge(zIndex, configs.zIndex || {});
 }
@@ -11906,92 +11952,92 @@ if (typeof index !== "undefined" && index && index.upuiParams) {
     setConfig(temp.options);
   }
 }
-const props$2 = defineMixin({
+const props$9 = defineMixin({
   props: {
     // 图标类名
     name: {
       type: String,
-      default: () => props$3.icon.name
+      default: () => props$a.icon.name
     },
     // 图标颜色，可接受主题色
     color: {
       type: String,
-      default: () => props$3.icon.color
+      default: () => props$a.icon.color
     },
     // 字体大小，单位px
     size: {
       type: [String, Number],
-      default: () => props$3.icon.size
+      default: () => props$a.icon.size
     },
     // 是否显示粗体
     bold: {
       type: Boolean,
-      default: () => props$3.icon.bold
+      default: () => props$a.icon.bold
     },
     // 点击图标的时候传递事件出去的index（用于区分点击了哪一个）
     index: {
       type: [String, Number],
-      default: () => props$3.icon.index
+      default: () => props$a.icon.index
     },
     // 触摸图标时的类名
     hoverClass: {
       type: String,
-      default: () => props$3.icon.hoverClass
+      default: () => props$a.icon.hoverClass
     },
     // 自定义扩展前缀，方便用户扩展自己的图标库
     customPrefix: {
       type: String,
-      default: () => props$3.icon.customPrefix
+      default: () => props$a.icon.customPrefix
     },
     // 图标右边或者下面的文字
     label: {
       type: [String, Number],
-      default: () => props$3.icon.label
+      default: () => props$a.icon.label
     },
     // label的位置，只能右边或者下边
     labelPos: {
       type: String,
-      default: () => props$3.icon.labelPos
+      default: () => props$a.icon.labelPos
     },
     // label的大小
     labelSize: {
       type: [String, Number],
-      default: () => props$3.icon.labelSize
+      default: () => props$a.icon.labelSize
     },
     // label的颜色
     labelColor: {
       type: String,
-      default: () => props$3.icon.labelColor
+      default: () => props$a.icon.labelColor
     },
     // label与图标的距离
     space: {
       type: [String, Number],
-      default: () => props$3.icon.space
+      default: () => props$a.icon.space
     },
     // 图片的mode
     imgMode: {
       type: String,
-      default: () => props$3.icon.imgMode
+      default: () => props$a.icon.imgMode
     },
     // 用于显示图片小图标时，图片的宽度
     width: {
       type: [String, Number],
-      default: () => props$3.icon.width
+      default: () => props$a.icon.width
     },
     // 用于显示图片小图标时，图片的高度
     height: {
       type: [String, Number],
-      default: () => props$3.icon.height
+      default: () => props$a.icon.height
     },
     // 用于解决某些情况下，让图标垂直居中的用途
     top: {
       type: [String, Number],
-      default: () => props$3.icon.top
+      default: () => props$a.icon.top
     },
     // 是否阻止事件传播
     stop: {
       type: Boolean,
-      default: () => props$3.icon.stop
+      default: () => props$a.icon.stop
     }
   }
 });
@@ -12743,275 +12789,226 @@ const fontUtil = {
   params,
   loadFont
 };
-const buttonMixin = defineMixin({
+const props$8 = defineMixin({
   props: {
-    lang: String,
-    sessionFrom: String,
-    sendMessageTitle: String,
-    sendMessagePath: String,
-    sendMessageImg: String,
-    showMessageCard: Boolean,
-    appParameter: String,
-    formType: String,
-    openType: String
-  }
-});
-const openType = defineMixin({
-  props: {
-    openType: String
-  },
-  methods: {
-    onGetUserInfo(event) {
-      this.$emit("getuserinfo", event.detail);
+    modelValue: {
+      type: Array,
+      default: () => []
     },
-    onContact(event) {
-      this.$emit("contact", event.detail);
-    },
-    onGetPhoneNumber(event) {
-      this.$emit("getphonenumber", event.detail);
-    },
-    onError(event) {
-      this.$emit("error", event.detail);
-    },
-    onLaunchApp(event) {
-      this.$emit("launchapp", event.detail);
-    },
-    onOpenSetting(event) {
-      this.$emit("opensetting", event.detail);
-    }
-  }
-});
-const props$1 = defineMixin({
-  props: {
-    // 是否细边框
-    hairline: {
+    hasInput: {
       type: Boolean,
-      default: () => props$3.button.hairline
+      default: false
     },
-    // 按钮的预置样式，info，primary，error，warning，success
-    type: {
+    inputProps: {
+      type: Object,
+      default: () => {
+        return {};
+      }
+    },
+    inputBorder: {
       type: String,
-      default: () => props$3.button.type
+      default: () => props$a.input.inputBorder
     },
-    // 按钮尺寸，large，normal，small，mini
-    size: {
-      type: String,
-      default: () => props$3.button.size
-    },
-    // 按钮形状，circle（两边为半圆），square（带圆角）
-    shape: {
-      type: String,
-      default: () => props$3.button.shape
-    },
-    // 按钮是否镂空
-    plain: {
-      type: Boolean,
-      default: () => props$3.button.plain
-    },
-    // 是否禁止状态
     disabled: {
       type: Boolean,
-      default: () => props$3.button.disabled
+      default: () => props$a.picker.disabled
     },
-    // 是否加载中
+    disabledColor: {
+      type: String,
+      default: () => props$a.picker.disabledColor
+    },
+    placeholder: {
+      type: String,
+      default: () => props$a.picker.placeholder
+    },
+    // 是否展示picker弹窗
+    show: {
+      type: Boolean,
+      default: () => props$a.picker.show
+    },
+    // 弹出的方向，可选值为 top bottom right left center
+    popupMode: {
+      type: String,
+      default: () => props$a.picker.popupMode
+    },
+    // 是否展示顶部的操作栏
+    showToolbar: {
+      type: Boolean,
+      default: () => props$a.picker.showToolbar
+    },
+    // 顶部标题
+    title: {
+      type: String,
+      default: () => props$a.picker.title
+    },
+    // 对象数组，设置每一列的数据
+    columns: {
+      type: Array,
+      default: () => props$a.picker.columns
+    },
+    // 是否显示加载中状态
     loading: {
       type: Boolean,
-      default: () => props$3.button.loading
+      default: () => props$a.picker.loading
     },
-    // 加载中提示文字
-    loadingText: {
+    // 各列中，单个选项的高度
+    itemHeight: {
       type: [String, Number],
-      default: () => props$3.button.loadingText
+      default: () => props$a.picker.itemHeight
     },
-    // 加载状态图标类型
-    loadingMode: {
+    // 取消按钮的文字
+    cancelText: {
       type: String,
-      default: () => props$3.button.loadingMode
+      default: () => props$a.picker.cancelText
     },
-    // 加载图标大小
-    loadingSize: {
+    // 确认按钮的文字
+    confirmText: {
+      type: String,
+      default: () => props$a.picker.confirmText
+    },
+    // 取消按钮的颜色
+    cancelColor: {
+      type: String,
+      default: () => props$a.picker.cancelColor
+    },
+    // 确认按钮的颜色
+    confirmColor: {
+      type: String,
+      default: () => props$a.picker.confirmColor
+    },
+    // 每列中可见选项的数量
+    visibleItemCount: {
       type: [String, Number],
-      default: () => props$3.button.loadingSize
+      default: () => props$a.picker.visibleItemCount
     },
-    // 开放能力，具体请看uniapp稳定关于button组件部分说明
-    // https://uniapp.dcloud.io/component/button
-    openType: {
+    // 选项对象中，需要展示的属性键名
+    keyName: {
       type: String,
-      default: () => props$3.button.openType
+      default: () => props$a.picker.keyName
     },
-    // 用于 <form> 组件，点击分别会触发 <form> 组件的 submit/reset 事件
-    // 取值为submit（提交表单），reset（重置表单）
-    formType: {
+    // 选项对象中，需要获取的属性值键名
+    valueName: {
       type: String,
-      default: () => props$3.button.formType
+      default: () => props$a.picker.valueName
     },
-    // 打开 APP 时，向 APP 传递的参数，open-type=launchApp时有效
-    // 只微信小程序、QQ小程序有效
-    appParameter: {
-      type: String,
-      default: () => props$3.button.appParameter
-    },
-    // 指定是否阻止本节点的祖先节点出现点击态，微信小程序有效
-    hoverStopPropagation: {
+    // 是否允许点击遮罩关闭选择器
+    closeOnClickOverlay: {
       type: Boolean,
-      default: () => props$3.button.hoverStopPropagation
+      default: () => props$a.picker.closeOnClickOverlay
     },
-    // 指定返回用户信息的语言，zh_CN 简体中文，zh_TW 繁体中文，en 英文。只微信小程序有效
-    lang: {
-      type: String,
-      default: () => props$3.button.lang
+    // 各列的默认索引
+    defaultIndex: {
+      type: Array,
+      default: () => props$a.picker.defaultIndex
     },
-    // 会话来源，open-type="contact"时有效。只微信小程序有效
-    sessionFrom: {
-      type: String,
-      default: () => props$3.button.sessionFrom
-    },
-    // 会话内消息卡片标题，open-type="contact"时有效
-    // 默认当前标题，只微信小程序有效
-    sendMessageTitle: {
-      type: String,
-      default: () => props$3.button.sendMessageTitle
-    },
-    // 会话内消息卡片点击跳转小程序路径，open-type="contact"时有效
-    // 默认当前分享路径，只微信小程序有效
-    sendMessagePath: {
-      type: String,
-      default: () => props$3.button.sendMessagePath
-    },
-    // 会话内消息卡片图片，open-type="contact"时有效
-    // 默认当前页面截图，只微信小程序有效
-    sendMessageImg: {
-      type: String,
-      default: () => props$3.button.sendMessageImg
-    },
-    // 是否显示会话内消息卡片，设置此参数为 true，用户进入客服会话会在右下角显示"可能要发送的小程序"提示，
-    // 用户点击后可以快速发送小程序消息，open-type="contact"时有效
-    showMessageCard: {
+    // 是否在手指松开时立即触发 change 事件。若不开启则会在滚动动画结束后触发 change 事件，只在微信2.21.1及以上有效
+    immediateChange: {
       type: Boolean,
-      default: () => props$3.button.showMessageCard
+      default: () => props$a.picker.immediateChange
     },
-    // 额外传参参数，用于小程序的data-xxx属性，通过target.dataset.name获取
-    dataName: {
-      type: String,
-      default: () => props$3.button.dataName
-    },
-    // 节流，一定时间内只能触发一次
-    throttleTime: {
-      type: [String, Number],
-      default: () => props$3.button.throttleTime
-    },
-    // 按住后多久出现点击态，单位毫秒
-    hoverStartTime: {
-      type: [String, Number],
-      default: () => props$3.button.hoverStartTime
-    },
-    // 手指松开后点击态保留时间，单位毫秒
-    hoverStayTime: {
-      type: [String, Number],
-      default: () => props$3.button.hoverStayTime
-    },
-    // 按钮文字，之所以通过props传入，是因为slot传入的话
-    // nvue中无法控制文字的样式
-    text: {
-      type: [String, Number],
-      default: () => props$3.button.text
-    },
-    // 按钮图标
-    icon: {
-      type: String,
-      default: () => props$3.button.icon
-    },
-    // 按钮图标
-    iconColor: {
-      type: String,
-      default: () => props$3.button.icon
-    },
-    // 按钮颜色，支持传入linear-gradient渐变色
-    color: {
-      type: String,
-      default: () => props$3.button.color
-    },
-    // 停止冒泡
-    stop: {
+    // 工具栏右侧插槽是否开启
+    toolbarRightSlot: {
       type: Boolean,
-      default: () => props$3.button.stop
+      default: false
+    },
+    // 层级
+    zIndex: {
+      type: [String, Number],
+      default: () => props$a.picker.zIndex
+    },
+    // 弹窗背景色，设置为transparent可去除白色背景
+    bgColor: {
+      type: String,
+      default: () => props$a.picker.bgColor
+    },
+    // 是否显示圆角
+    round: {
+      type: [Boolean, String, Number],
+      default: () => props$a.picker.round
+    },
+    // 动画时长，单位ms
+    duration: {
+      type: [String, Number],
+      default: () => props$a.picker.duration
+    },
+    // 遮罩的透明度，0-1之间
+    overlayOpacity: {
+      type: [Number, String],
+      default: () => props$a.picker.overlayOpacity
+    },
+    // 是否页面内展示
+    pageInline: {
+      type: Boolean,
+      default: () => props$a.picker.pageInline
+    },
+    // 蒙层样式样式
+    maskClass: {
+      type: String,
+      defualt: ""
+    },
+    // 蒙层样式样式
+    maskStyle: {
+      type: String,
+      defualt: ""
     }
   }
 });
-let flag;
-function throttle(func2, wait = 500, immediate = true) {
-  if (immediate) {
-    if (!flag) {
-      flag = true;
-      typeof func2 === "function" && func2();
-      setTimeout(() => {
-        flag = false;
-      }, wait);
-    }
-  } else if (!flag) {
-    flag = true;
-    setTimeout(() => {
-      flag = false;
-      typeof func2 === "function" && func2();
-    }, wait);
-  }
-}
-const props = defineMixin({
+const props$7 = defineMixin({
   props: {
     // 是否显示组件
     show: {
       type: Boolean,
-      default: () => props$3.loadingIcon.show
+      default: () => props$a.loadingIcon.show
     },
     // 颜色
     color: {
       type: String,
-      default: () => props$3.loadingIcon.color
+      default: () => props$a.loadingIcon.color
     },
     // 提示文字颜色
     textColor: {
       type: String,
-      default: () => props$3.loadingIcon.textColor
+      default: () => props$a.loadingIcon.textColor
     },
     // 文字和图标是否垂直排列
     vertical: {
       type: Boolean,
-      default: () => props$3.loadingIcon.vertical
+      default: () => props$a.loadingIcon.vertical
     },
     // 模式选择，circle-圆形，spinner-花朵形，semicircle-半圆形
     mode: {
       type: String,
-      default: () => props$3.loadingIcon.mode
+      default: () => props$a.loadingIcon.mode
     },
     // 图标大小，单位默认px
     size: {
       type: [String, Number],
-      default: () => props$3.loadingIcon.size
+      default: () => props$a.loadingIcon.size
     },
     // 文字大小
     textSize: {
       type: [String, Number],
-      default: () => props$3.loadingIcon.textSize
+      default: () => props$a.loadingIcon.textSize
     },
     // 文字内容
     text: {
       type: [String, Number],
-      default: () => props$3.loadingIcon.text
+      default: () => props$a.loadingIcon.text
     },
     // 动画模式
     timingFunction: {
       type: String,
-      default: () => props$3.loadingIcon.timingFunction
+      default: () => props$a.loadingIcon.timingFunction
     },
     // 动画执行周期时间
     duration: {
       type: [String, Number],
-      default: () => props$3.loadingIcon.duration
+      default: () => props$a.loadingIcon.duration
     },
     // mode=circle时的暗边颜色
     inactiveColor: {
       type: String,
-      default: () => props$3.loadingIcon.inactiveColor
+      default: () => props$a.loadingIcon.inactiveColor
     }
   }
 });
@@ -13099,6 +13096,479 @@ function rgbToHex(rgb) {
     return _this;
   }
 }
+const buttonMixin = defineMixin({
+  props: {
+    lang: String,
+    sessionFrom: String,
+    sendMessageTitle: String,
+    sendMessagePath: String,
+    sendMessageImg: String,
+    showMessageCard: Boolean,
+    appParameter: String,
+    formType: String,
+    openType: String
+  }
+});
+const openType = defineMixin({
+  props: {
+    openType: String
+  },
+  methods: {
+    onGetUserInfo(event) {
+      this.$emit("getuserinfo", event.detail);
+    },
+    onContact(event) {
+      this.$emit("contact", event.detail);
+    },
+    onGetPhoneNumber(event) {
+      this.$emit("getphonenumber", event.detail);
+    },
+    onError(event) {
+      this.$emit("error", event.detail);
+    },
+    onLaunchApp(event) {
+      this.$emit("launchapp", event.detail);
+    },
+    onOpenSetting(event) {
+      this.$emit("opensetting", event.detail);
+    }
+  }
+});
+const props$6 = defineMixin({
+  props: {
+    // 是否细边框
+    hairline: {
+      type: Boolean,
+      default: () => props$a.button.hairline
+    },
+    // 按钮的预置样式，info，primary，error，warning，success
+    type: {
+      type: String,
+      default: () => props$a.button.type
+    },
+    // 按钮尺寸，large，normal，small，mini
+    size: {
+      type: String,
+      default: () => props$a.button.size
+    },
+    // 按钮形状，circle（两边为半圆），square（带圆角）
+    shape: {
+      type: String,
+      default: () => props$a.button.shape
+    },
+    // 按钮是否镂空
+    plain: {
+      type: Boolean,
+      default: () => props$a.button.plain
+    },
+    // 是否禁止状态
+    disabled: {
+      type: Boolean,
+      default: () => props$a.button.disabled
+    },
+    // 是否加载中
+    loading: {
+      type: Boolean,
+      default: () => props$a.button.loading
+    },
+    // 加载中提示文字
+    loadingText: {
+      type: [String, Number],
+      default: () => props$a.button.loadingText
+    },
+    // 加载状态图标类型
+    loadingMode: {
+      type: String,
+      default: () => props$a.button.loadingMode
+    },
+    // 加载图标大小
+    loadingSize: {
+      type: [String, Number],
+      default: () => props$a.button.loadingSize
+    },
+    // 开放能力，具体请看uniapp稳定关于button组件部分说明
+    // https://uniapp.dcloud.io/component/button
+    openType: {
+      type: String,
+      default: () => props$a.button.openType
+    },
+    // 用于 <form> 组件，点击分别会触发 <form> 组件的 submit/reset 事件
+    // 取值为submit（提交表单），reset（重置表单）
+    formType: {
+      type: String,
+      default: () => props$a.button.formType
+    },
+    // 打开 APP 时，向 APP 传递的参数，open-type=launchApp时有效
+    // 只微信小程序、QQ小程序有效
+    appParameter: {
+      type: String,
+      default: () => props$a.button.appParameter
+    },
+    // 指定是否阻止本节点的祖先节点出现点击态，微信小程序有效
+    hoverStopPropagation: {
+      type: Boolean,
+      default: () => props$a.button.hoverStopPropagation
+    },
+    // 指定返回用户信息的语言，zh_CN 简体中文，zh_TW 繁体中文，en 英文。只微信小程序有效
+    lang: {
+      type: String,
+      default: () => props$a.button.lang
+    },
+    // 会话来源，open-type="contact"时有效。只微信小程序有效
+    sessionFrom: {
+      type: String,
+      default: () => props$a.button.sessionFrom
+    },
+    // 会话内消息卡片标题，open-type="contact"时有效
+    // 默认当前标题，只微信小程序有效
+    sendMessageTitle: {
+      type: String,
+      default: () => props$a.button.sendMessageTitle
+    },
+    // 会话内消息卡片点击跳转小程序路径，open-type="contact"时有效
+    // 默认当前分享路径，只微信小程序有效
+    sendMessagePath: {
+      type: String,
+      default: () => props$a.button.sendMessagePath
+    },
+    // 会话内消息卡片图片，open-type="contact"时有效
+    // 默认当前页面截图，只微信小程序有效
+    sendMessageImg: {
+      type: String,
+      default: () => props$a.button.sendMessageImg
+    },
+    // 是否显示会话内消息卡片，设置此参数为 true，用户进入客服会话会在右下角显示"可能要发送的小程序"提示，
+    // 用户点击后可以快速发送小程序消息，open-type="contact"时有效
+    showMessageCard: {
+      type: Boolean,
+      default: () => props$a.button.showMessageCard
+    },
+    // 额外传参参数，用于小程序的data-xxx属性，通过target.dataset.name获取
+    dataName: {
+      type: String,
+      default: () => props$a.button.dataName
+    },
+    // 节流，一定时间内只能触发一次
+    throttleTime: {
+      type: [String, Number],
+      default: () => props$a.button.throttleTime
+    },
+    // 按住后多久出现点击态，单位毫秒
+    hoverStartTime: {
+      type: [String, Number],
+      default: () => props$a.button.hoverStartTime
+    },
+    // 手指松开后点击态保留时间，单位毫秒
+    hoverStayTime: {
+      type: [String, Number],
+      default: () => props$a.button.hoverStayTime
+    },
+    // 按钮文字，之所以通过props传入，是因为slot传入的话
+    // nvue中无法控制文字的样式
+    text: {
+      type: [String, Number],
+      default: () => props$a.button.text
+    },
+    // 按钮图标
+    icon: {
+      type: String,
+      default: () => props$a.button.icon
+    },
+    // 按钮图标
+    iconColor: {
+      type: String,
+      default: () => props$a.button.icon
+    },
+    // 按钮颜色，支持传入linear-gradient渐变色
+    color: {
+      type: String,
+      default: () => props$a.button.color
+    },
+    // 停止冒泡
+    stop: {
+      type: Boolean,
+      default: () => props$a.button.stop
+    }
+  }
+});
+let flag;
+function throttle(func2, wait = 500, immediate = true) {
+  if (immediate) {
+    if (!flag) {
+      flag = true;
+      typeof func2 === "function" && func2();
+      setTimeout(() => {
+        flag = false;
+      }, wait);
+    }
+  } else if (!flag) {
+    flag = true;
+    setTimeout(() => {
+      flag = false;
+      typeof func2 === "function" && func2();
+    }, wait);
+  }
+}
+const props$5 = defineMixin({
+  props: {
+    // 是否展示工具条
+    show: {
+      type: Boolean,
+      default: () => props$a.toolbar.show
+    },
+    // 取消按钮的文字
+    cancelText: {
+      type: String,
+      default: () => props$a.toolbar.cancelText
+    },
+    // 确认按钮的文字
+    confirmText: {
+      type: String,
+      default: () => props$a.toolbar.confirmText
+    },
+    // 取消按钮的颜色
+    cancelColor: {
+      type: String,
+      default: () => props$a.toolbar.cancelColor
+    },
+    // 确认按钮的颜色
+    confirmColor: {
+      type: String,
+      default: () => props$a.toolbar.confirmColor
+    },
+    // 标题文字
+    title: {
+      type: String,
+      default: () => props$a.toolbar.title
+    },
+    // 开启右侧插槽
+    rightSlot: {
+      type: Boolean,
+      default: false
+    }
+  }
+});
+const props$4 = defineMixin({
+  props: {
+    // 是否展示弹窗
+    show: {
+      type: Boolean,
+      default: () => props$a.popup.show
+    },
+    // 是否显示遮罩
+    overlay: {
+      type: Boolean,
+      default: () => props$a.popup.overlay
+    },
+    // 弹出的方向，可选值为 top bottom right left center
+    mode: {
+      type: String,
+      default: () => props$a.popup.mode
+    },
+    // 动画时长，单位ms
+    duration: {
+      type: [String, Number],
+      default: () => props$a.popup.duration
+    },
+    // 是否显示关闭图标
+    closeable: {
+      type: Boolean,
+      default: () => props$a.popup.closeable
+    },
+    // 自定义遮罩的样式
+    overlayStyle: {
+      type: [Object, String],
+      default: () => props$a.popup.overlayStyle
+    },
+    // 点击遮罩是否关闭弹窗
+    closeOnClickOverlay: {
+      type: Boolean,
+      default: () => props$a.popup.closeOnClickOverlay
+    },
+    // 层级
+    zIndex: {
+      type: [String, Number],
+      default: () => props$a.popup.zIndex
+    },
+    // 是否为iPhoneX留出底部安全距离
+    safeAreaInsetBottom: {
+      type: Boolean,
+      default: () => props$a.popup.safeAreaInsetBottom
+    },
+    // 是否留出顶部安全距离（状态栏高度）
+    safeAreaInsetTop: {
+      type: Boolean,
+      default: () => props$a.popup.safeAreaInsetTop
+    },
+    // 自定义关闭图标位置，top-left为左上角，top-right为右上角，bottom-left为左下角，bottom-right为右下角
+    closeIconPos: {
+      type: String,
+      default: () => props$a.popup.closeIconPos
+    },
+    // 是否显示圆角
+    round: {
+      type: [Boolean, String, Number],
+      default: () => props$a.popup.round
+    },
+    // mode=center，也即中部弹出时，是否使用缩放模式
+    zoom: {
+      type: Boolean,
+      default: () => props$a.popup.zoom
+    },
+    // 弹窗背景色，设置为transparent可去除白色背景
+    bgColor: {
+      type: String,
+      default: () => props$a.popup.bgColor
+    },
+    // 遮罩的透明度，0-1之间
+    overlayOpacity: {
+      type: [Number, String],
+      default: () => props$a.popup.overlayOpacity
+    },
+    // 是否页面内展示
+    pageInline: {
+      type: Boolean,
+      default: () => props$a.popup.pageInline
+    },
+    // 是否页开启手势滑动
+    touchable: {
+      type: Boolean,
+      default: () => props$a.popup.touchable
+    },
+    // 手势滑动最小高度
+    minHeight: {
+      type: [String],
+      default: () => props$a.popup.minHeight
+    },
+    // 手势滑动最大高度
+    maxHeight: {
+      type: [String],
+      default: () => props$a.popup.maxHeight
+    }
+  }
+});
+const props$3 = defineMixin({
+  props: {
+    // 是否显示遮罩
+    show: {
+      type: Boolean,
+      default: () => props$a.overlay.show
+    },
+    // 层级z-index
+    zIndex: {
+      type: [String, Number],
+      default: () => props$a.overlay.zIndex
+    },
+    // 遮罩的过渡时间，单位为ms
+    duration: {
+      type: [String, Number],
+      default: () => props$a.overlay.duration
+    },
+    // 不透明度值，当做rgba的第四个参数
+    opacity: {
+      type: [String, Number],
+      default: () => props$a.overlay.opacity
+    }
+  }
+});
+const props$2 = defineMixin({
+  props: {
+    bgColor: {
+      type: String,
+      default: () => props$a.statusBar.bgColor
+    },
+    // 状态栏获取得高度
+    height: {
+      type: Number,
+      default: () => props$a.statusBar.height
+    }
+  }
+});
+const props$1 = defineMixin({
+  props: {}
+});
+const props = defineMixin({
+  props: {
+    // 是否展示组件
+    show: {
+      type: Boolean,
+      default: () => props$a.transition.show
+    },
+    // 使用的动画模式
+    mode: {
+      type: String,
+      default: () => props$a.transition.mode
+    },
+    // 动画的执行时间，单位ms
+    duration: {
+      type: [String, Number],
+      default: () => props$a.transition.duration
+    },
+    // 使用的动画过渡函数
+    timingFunction: {
+      type: String,
+      default: () => props$a.transition.timingFunction
+    }
+  }
+});
+const getClassNames = (name) => ({
+  enter: `u-${name}-enter u-${name}-enter-active`,
+  "enter-to": `u-${name}-enter-to u-${name}-enter-active`,
+  leave: `u-${name}-leave u-${name}-leave-active`,
+  "leave-to": `u-${name}-leave-to u-${name}-leave-active`
+});
+const transitionMixin = {
+  methods: {
+    // 组件被点击发出事件
+    clickHandler() {
+      this.$emit("click");
+    },
+    // vue版本的组件进场处理
+    async vueEnter() {
+      const classNames = getClassNames(this.mode);
+      this.status = "enter";
+      this.$emit("beforeEnter");
+      this.inited = true;
+      this.display = true;
+      this.classes = classNames.enter;
+      await nextTick$1();
+      {
+        await sleep(20);
+        this.$emit("enter");
+        this.transitionEnded = false;
+        this.$emit("afterEnter");
+        this.classes = classNames["enter-to"];
+      }
+    },
+    // 动画离场处理
+    async vueLeave() {
+      if (!this.display)
+        return;
+      const classNames = getClassNames(this.mode);
+      this.status = "leave";
+      this.$emit("beforeLeave");
+      this.classes = classNames.leave;
+      await nextTick$1();
+      {
+        this.transitionEnded = false;
+        this.$emit("leave");
+        setTimeout(this.onTransitionEnd, this.duration);
+        this.classes = classNames["leave-to"];
+      }
+    },
+    // 完成过渡后触发
+    onTransitionEnd() {
+      if (this.transitionEnded)
+        return;
+      this.transitionEnded = true;
+      this.$emit(this.status === "leave" ? "afterLeave" : "afterEnter");
+      if (!this.show && this.display) {
+        this.display = false;
+        this.inited = false;
+      }
+    }
+  }
+};
 exports._export_sfc = _export_sfc;
 exports.addStyle = addStyle;
 exports.addUnit = addUnit;
@@ -13108,10 +13578,13 @@ exports.computed = computed;
 exports.config = config;
 exports.createPinia = createPinia;
 exports.createSSRApp = createSSRApp;
+exports.deepClone = deepClone;
+exports.deepMerge = deepMerge;
 exports.defineStore = defineStore;
 exports.e = e;
 exports.f = f;
 exports.fontUtil = fontUtil;
+exports.getWindowInfo = getWindowInfo;
 exports.icons = icons;
 exports.index = index;
 exports.m = m;
@@ -13120,20 +13593,33 @@ exports.mpMixin = mpMixin;
 exports.n = n;
 exports.o = o;
 exports.onLaunch = onLaunch;
+exports.onLoad = onLoad;
 exports.onMounted = onMounted;
 exports.onShow = onShow;
+exports.onUnmounted = onUnmounted;
 exports.openType = openType;
 exports.p = p;
-exports.props = props$2;
-exports.props$1 = props$1;
-exports.props$2 = props;
+exports.props = props$9;
+exports.props$1 = props$8;
+exports.props$2 = props$7;
+exports.props$3 = props$6;
+exports.props$4 = props$5;
+exports.props$5 = props$4;
+exports.props$6 = props$3;
+exports.props$7 = props$2;
+exports.props$8 = props$1;
+exports.props$9 = props;
+exports.r = r;
 exports.reactive = reactive;
 exports.ref = ref;
 exports.resolveComponent = resolveComponent;
 exports.s = s;
+exports.sleep = sleep;
 exports.storeToRefs = storeToRefs;
 exports.t = t$1;
+exports.test = test;
 exports.throttle = throttle;
+exports.transitionMixin = transitionMixin;
 exports.unref = unref;
 exports.watch = watch;
 exports.wx$1 = wx$1;

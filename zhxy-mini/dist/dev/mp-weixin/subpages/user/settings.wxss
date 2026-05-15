@@ -423,3 +423,35 @@ body.data-v-afd54304 {
   margin-bottom: 8rpx;
   text-align: center;
 }
+.avatar-options.data-v-afd54304 {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+.btn-avatar-option.data-v-afd54304 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 24rpx 8rpx;
+  background: #F7F8FA;
+  border-radius: 16rpx;
+  border: 2rpx solid transparent;
+  font-size: 26rpx;
+}
+.btn-avatar-option.data-v-afd54304:active {
+  border-color: #1677FF;
+  background: #E6F4FF;
+}
+.option-text.data-v-afd54304 {
+  font-size: 22rpx;
+  color: #666;
+}
+.cancel-text.data-v-afd54304 {
+  display: block;
+  text-align: center;
+  font-size: 28rpx;
+  color: #999;
+  padding-top: 16rpx;
+}

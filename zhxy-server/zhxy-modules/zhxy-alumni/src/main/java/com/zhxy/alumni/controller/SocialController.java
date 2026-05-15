@@ -11,7 +11,13 @@ import com.zhxy.common.security.JwtUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -29,6 +35,7 @@ public class SocialController {
     private final ActivityInfoService activityService;
     private final ActivitySignupService signupService;
     private final AlbumInfoService albumService;
+    private final AlbumPhotoService albumPhotoService;
     private final SquarePostService postService;
     private final SquareCommentService commentService;
     private final MutualHelpService helpService;
@@ -37,18 +44,37 @@ public class SocialController {
     private final JdbcTemplate jdbcTemplate;
 
     private Long getUserId(String token) {
+        if (StrUtil.isBlank(token) || !token.startsWith("Bearer ")) return null;
         return jwtUtils.getUserId(token.substring(7));
     }
 
-    // ========== 找校友（仅查已认证注册用户） ==========
+    // ========== 找校友（仅查已认证用户，支持推荐匹配和条件筛选） ==========
     @GetMapping("/alumni/search")
-    public Result<PageResult<AlumniUser>> searchAlumni(
-            @RequestHeader("Authorization") String token,
+    public Result<Map<String, Object>> searchAlumni(
+            @RequestHeader(value = "Authorization", required = false) String token,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String keyword, @RequestParam(required = false) String city,
             @RequestParam(required = false) String college, @RequestParam(required = false) String industry,
             @RequestParam(required = false) Integer graduationYear, @RequestParam(required = false) String major,
-            @RequestParam(required = false) String alumniType) {
+            @RequestParam(required = false) String alumniType, @RequestParam(required = false) String company,
+            @RequestParam(required = false) Integer enrollmentYear, @RequestParam(required = false) String mode) {
+        Long currentUserId = getUserId(token);
+        AlumniUser me = currentUserId != null ? alumniUserService.getById(currentUserId) : null;
+
+        boolean hasFilter = StrUtil.isNotBlank(city) || StrUtil.isNotBlank(college)
+                || StrUtil.isNotBlank(industry) || graduationYear != null
+                || StrUtil.isNotBlank(major) || StrUtil.isNotBlank(alumniType)
+                || StrUtil.isNotBlank(company) || enrollmentYear != null
+                || StrUtil.isNotBlank(keyword);
+
+        // 推荐模式：无明确筛选条件时，按匹配度排序
+        boolean recommendMode = "recommend".equals(mode) || (!hasFilter && StrUtil.isBlank(keyword));
+
+        if (recommendMode && me != null) {
+            return recommendAlumni(me, currentUserId, page, size);
+        }
+
+        // 关键词搜索 / 条件筛选模式（未登录也返回所有已认证用户）
         LambdaQueryWrapper<AlumniUser> qw = new LambdaQueryWrapper<>();
         if (StrUtil.isNotBlank(keyword)) {
             qw.and(w -> w.like(AlumniUser::getRealName, keyword)
@@ -65,14 +91,75 @@ public class SocialController {
         if (graduationYear != null) qw.eq(AlumniUser::getGraduationYear, graduationYear);
         if (StrUtil.isNotBlank(major)) qw.eq(AlumniUser::getMajor, major);
         if (StrUtil.isNotBlank(alumniType)) qw.eq(AlumniUser::getAlumniType, alumniType);
+        if (StrUtil.isNotBlank(company)) qw.eq(AlumniUser::getCompany, company);
+        if (enrollmentYear != null) qw.eq(AlumniUser::getEnrollmentYear, enrollmentYear);
+        if (currentUserId != null) qw.ne(AlumniUser::getId, currentUserId);
         qw.eq(AlumniUser::getIdentityAuthStatus, 1)
           .orderByDesc(AlumniUser::getInfoCompleteness);
         Page<AlumniUser> p = alumniUserService.page(new Page<>(page, size), qw);
-        // 脱敏处理：隐藏身份证号，保留手机号用于校友联系
         List<AlumniUser> records = p.getRecords().stream().peek(u -> {
             u.setIdCard(null); u.setOpenid(null);
         }).collect(Collectors.toList());
-        return Result.ok(new PageResult<>(p.getTotal(), page, size, records));
+        return Result.ok(Map.of("records", records, "total", p.getTotal(), "mode", "filter"));
+    }
+
+    private Result<Map<String, Object>> recommendAlumni(AlumniUser me, Long currentUserId, int page, int size) {
+        int offset = (page - 1) * size;
+        List<Object> params = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+            "SELECT u.*, " +
+            "  (CASE WHEN u.college = ? AND u.college IS NOT NULL AND u.college != '' THEN 30 ELSE 0 END) + " +
+            "  (CASE WHEN u.major = ? AND u.major IS NOT NULL AND u.major != '' THEN 25 ELSE 0 END) + " +
+            "  (CASE WHEN u.graduation_year = ? AND u.graduation_year IS NOT NULL THEN 20 ELSE 0 END) + " +
+            "  (CASE WHEN u.industry = ? AND u.industry IS NOT NULL AND u.industry != '' THEN 20 ELSE 0 END) + " +
+            "  (CASE WHEN u.current_city = ? AND u.current_city IS NOT NULL AND u.current_city != '' THEN 15 ELSE 0 END) + " +
+            "  (CASE WHEN u.company = ? AND u.company IS NOT NULL AND u.company != '' THEN 10 ELSE 0 END) + " +
+            "  (CASE WHEN u.enrollment_year = ? AND u.enrollment_year IS NOT NULL THEN 10 ELSE 0 END) + " +
+            "  (CASE WHEN u.education = ? AND u.education IS NOT NULL AND u.education != '' THEN 5 ELSE 0 END) " +
+            "  AS match_score " +
+            "FROM alumni_user u " +
+            "WHERE u.identity_auth_status = 1 AND u.id != ? AND u.deleted = 0 " +
+            "ORDER BY match_score DESC, u.info_completeness DESC " +
+            "LIMIT ?, ?"
+        );
+        params.add(StrUtil.blankToDefault(me.getCollege(), ""));
+        params.add(StrUtil.blankToDefault(me.getMajor(), ""));
+        params.add(me.getGraduationYear() != null ? me.getGraduationYear() : -1);
+        params.add(StrUtil.blankToDefault(me.getIndustry(), ""));
+        params.add(StrUtil.blankToDefault(me.getCurrentCity(), ""));
+        params.add(StrUtil.blankToDefault(me.getCompany(), ""));
+        params.add(me.getEnrollmentYear() != null ? me.getEnrollmentYear() : -1);
+        params.add(StrUtil.blankToDefault(me.getEducation(), ""));
+        params.add(currentUserId);
+        params.add(offset);
+        params.add(size);
+
+        List<AlumniUser> list = jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) -> {
+            AlumniUser u = new AlumniUser();
+            u.setId(rs.getLong("id"));
+            u.setRealName(rs.getString("real_name"));
+            u.setGender(rs.getString("gender"));
+            u.setAvatar(rs.getString("avatar"));
+            u.setPhone(rs.getString("phone"));
+            u.setGraduationYear(rs.getObject("graduation_year") != null ? rs.getInt("graduation_year") : null);
+            u.setMajor(rs.getString("major"));
+            u.setCollege(rs.getString("college"));
+            u.setCompany(rs.getString("company"));
+            u.setPosition(rs.getString("position"));
+            u.setIndustry(rs.getString("industry"));
+            u.setCurrentCity(rs.getString("current_city"));
+            u.setEducation(rs.getString("education"));
+            u.setEnrollmentYear(rs.getObject("enrollment_year") != null ? rs.getInt("enrollment_year") : null);
+            u.setInfoCompleteness(rs.getObject("info_completeness") != null ? rs.getInt("info_completeness") : null);
+            return u;
+        });
+
+        // 统计所有人（仅分页需要 total，推荐模式只要前20条）
+        Long total = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM alumni_user WHERE identity_auth_status = 1 AND id != ? AND deleted = 0",
+            Long.class, currentUserId);
+
+        return Result.ok(Map.of("records", list, "total", total != null ? total : 0, "mode", "recommend"));
     }
 
     @GetMapping("/alumni/categories")
@@ -138,6 +225,11 @@ public class SocialController {
     public Result<?> joinOrg(@RequestHeader("Authorization") String token, @PathVariable Long id,
                               @RequestBody Map<String, String> body) {
         Long userId = getUserId(token);
+        long existCount = orgMemberService.lambdaQuery()
+                .eq(OrgMember::getOrgId, id)
+                .eq(OrgMember::getUserId, userId)
+                .count();
+        if (existCount > 0) return Result.fail("已申请或已加入该组织");
         OrgMember member = new OrgMember();
         member.setOrgId(id);
         member.setUserId(userId);
@@ -268,6 +360,11 @@ public class SocialController {
     @PostMapping("/classes/{id}/join")
     public Result<?> joinClass(@RequestHeader("Authorization") String token, @PathVariable Long id) {
         Long userId = getUserId(token);
+        long existCount = classMemberService.lambdaQuery()
+                .eq(ClassMember::getClassId, id)
+                .eq(ClassMember::getUserId, userId)
+                .count();
+        if (existCount > 0) return Result.fail("已申请或已加入该班级");
         ClassMember member = new ClassMember();
         member.setClassId(id);
         member.setUserId(userId);
@@ -554,6 +651,18 @@ public class SocialController {
     }
 
     // ========== 校友相册 ==========
+    @PostMapping("/albums")
+    public Result<?> createAlbum(@RequestHeader("Authorization") String token,
+                                  @RequestBody AlbumInfo album) {
+        Long userId = getUserId(token);
+        album.setCreateBy(userId);
+        album.setPhotoCount(0);
+        album.setStatus(1);
+        album.setCreateTime(LocalDateTime.now());
+        albumService.save(album);
+        return Result.ok(album);
+    }
+
     @GetMapping("/albums")
     public Result<PageResult<AlbumInfo>> listAlbums(
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
@@ -561,5 +670,79 @@ public class SocialController {
         qw.eq(AlbumInfo::getStatus, 1).orderByDesc(AlbumInfo::getCreateTime);
         Page<AlbumInfo> p = albumService.page(new Page<>(page, size), qw);
         return Result.ok(new PageResult<>(p.getTotal(), page, size, p.getRecords()));
+    }
+
+    @GetMapping("/albums/{id}")
+    public Result<Map<String, Object>> getAlbumDetail(@PathVariable Long id) {
+        AlbumInfo album = albumService.getById(id);
+        if (album == null || album.getStatus() != 1) {
+            return Result.fail("相册不存在");
+        }
+        List<AlbumPhoto> photos = albumPhotoService.lambdaQuery()
+                .eq(AlbumPhoto::getAlbumId, id)
+                .eq(AlbumPhoto::getStatus, 1)
+                .orderByDesc(AlbumPhoto::getCreateTime)
+                .list();
+        Map<String, Object> result = new HashMap<>();
+        result.put("album", album);
+        result.put("photos", photos);
+        return Result.ok(result);
+    }
+
+    @PostMapping("/albums/{id}/photos")
+    public Result<?> uploadPhotos(@RequestHeader("Authorization") String token,
+                                   @PathVariable Long id,
+                                   @RequestParam("files") MultipartFile[] files) {
+        Long userId = getUserId(token);
+        AlbumInfo album = albumService.getById(id);
+        if (album == null) {
+            return Result.fail("相册不存在");
+        }
+        if (files == null || files.length == 0) {
+            return Result.fail("请选择文件");
+        }
+        try {
+            String uploadDir = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + "album" + File.separator + id + File.separator;
+            Path uploadPath = Paths.get(uploadDir);
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+            List<AlbumPhoto> savedPhotos = new ArrayList<>();
+            for (MultipartFile file : files) {
+                if (file.isEmpty()) continue;
+                String originalName = file.getOriginalFilename();
+                String ext = ".jpg";
+                if (originalName != null && originalName.contains(".")) {
+                    ext = originalName.substring(originalName.lastIndexOf("."));
+                }
+                String fileName = "photo_" + System.currentTimeMillis() + "_" + savedPhotos.size() + ext;
+                Path filePath = uploadPath.resolve(fileName);
+                file.transferTo(filePath.toFile());
+                String photoUrl = "/uploads/album/" + id + "/" + fileName;
+                AlbumPhoto photo = new AlbumPhoto();
+                photo.setAlbumId(id);
+                photo.setPhotoUrl(photoUrl);
+                photo.setThumbnailUrl(photoUrl);
+                photo.setStatus(1);
+                photo.setCreateBy(userId);
+                photo.setCreateTime(LocalDateTime.now());
+                albumPhotoService.save(photo);
+                savedPhotos.add(photo);
+            }
+            // 更新相册封面为第一张照片、更新照片数量
+            if (!savedPhotos.isEmpty()) {
+                long currentCount = albumPhotoService.lambdaQuery()
+                        .eq(AlbumPhoto::getAlbumId, id).eq(AlbumPhoto::getStatus, 1).count();
+                albumService.lambdaUpdate()
+                        .eq(AlbumInfo::getId, id)
+                        .set(AlbumInfo::getPhotoCount, (int) currentCount)
+                        .set(album.getCoverImg() == null || album.getCoverImg().isEmpty(),
+                             AlbumInfo::getCoverImg, savedPhotos.get(0).getPhotoUrl())
+                        .update();
+            }
+            return Result.ok(Map.of("photos", savedPhotos));
+        } catch (IOException e) {
+            return Result.fail("上传失败: " + e.getMessage());
+        }
     }
 }

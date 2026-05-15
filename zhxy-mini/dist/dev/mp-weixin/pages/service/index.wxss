@@ -321,14 +321,11 @@ body.data-v-1070971e {
 }
 .page-service.data-v-1070971e {
   min-height: 100vh;
-  background: #F5F7FA;
-  padding-bottom: 40rpx;
+  background: #fff;
 }
 .service-banner.data-v-1070971e {
-  margin: 24rpx;
-  height: 280rpx;
-  border-radius: 16rpx;
-  overflow: hidden;
+  width: 100%;
+  height: 340rpx;
 }
 .banner-img.data-v-1070971e {
   width: 100%;
@@ -337,67 +334,30 @@ body.data-v-1070971e {
 .service-grid.data-v-1070971e {
   display: flex;
   flex-wrap: wrap;
-  margin: 0 24rpx 24rpx;
-  gap: 16rpx;
+  padding: 32rpx 20rpx 0;
 }
-.service-card.data-v-1070971e {
-  width: calc(50% - 8rpx);
+.service-item.data-v-1070971e {
+  width: 25%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 24rpx 20rpx;
-  gap: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  margin-bottom: 36rpx;
 }
 .service-icon-box.data-v-1070971e {
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 18rpx;
+  width: 90rpx;
+  height: 90rpx;
+  border-radius: 22rpx;
+  background: #F0F5FF;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-}
-.service-info.data-v-1070971e {
-  flex: 1;
-  min-width: 0;
+  margin-bottom: 12rpx;
 }
 .service-name.data-v-1070971e {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: #1A1A1A;
-  display: block;
-}
-.service-desc.data-v-1070971e {
-  font-size: 22rpx;
-  color: #999;
-  display: block;
-  margin-top: 4rpx;
-}
-.article-item.data-v-1070971e {
-  display: flex;
-  align-items: center;
-  padding: 18rpx 0;
-  gap: 16rpx;
-}
-.article-item + .article-item.data-v-1070971e {
-  border-top: 1rpx solid #F5F5F5;
-}
-.article-dot.data-v-1070971e {
-  width: 10rpx;
-  height: 10rpx;
-  background: #1677FF;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.article-title.data-v-1070971e {
-  flex: 1;
-  font-size: 28rpx;
-  color: #333333;
-}
-.article-time.data-v-1070971e {
   font-size: 24rpx;
-  color: #CCCCCC;
-  flex-shrink: 0;
+  color: #333;
+  text-align: center;
+}
+.safe-bottom.data-v-1070971e {
+  height: 40rpx;
 }

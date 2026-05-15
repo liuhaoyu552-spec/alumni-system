@@ -63,13 +63,29 @@ public class PointsService {
             "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'sign_in' AND DATE(create_time) = ?",
             Long.class, userId, today);
 
+        Long cardCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'card_apply'",
+            Long.class, userId);
+        Long namecardCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'namecard_exchange'",
+            Long.class, userId);
+        Long activityCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'activity_signup'",
+            Long.class, userId);
+        Long profileCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'profile_complete'",
+            Long.class, userId);
+        Long postCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM points_record WHERE user_id = ? AND action_type = 'create_post'",
+            Long.class, userId);
+
         List<Map<String, Object>> tasks = new ArrayList<>();
         tasks.add(Map.of("name", "每日签到", "points", 5, "done", signCount != null && signCount > 0, "icon", "📅"));
-        tasks.add(Map.of("name", "完善个人信息", "points", 10, "done", false, "icon", "📝"));
-        tasks.add(Map.of("name", "领取校友卡", "points", 20, "done", false, "icon", "💳"));
-        tasks.add(Map.of("name", "发布留言", "points", 3, "done", false, "icon", "💬"));
-        tasks.add(Map.of("name", "交换名片", "points", 2, "done", false, "icon", "🤝"));
-        tasks.add(Map.of("name", "参与活动", "points", 15, "done", false, "icon", "🎉"));
+        tasks.add(Map.of("name", "完善个人信息", "points", 10, "done", profileCount != null && profileCount > 0, "icon", "📝"));
+        tasks.add(Map.of("name", "领取校友卡", "points", 20, "done", cardCount != null && cardCount > 0, "icon", "💳"));
+        tasks.add(Map.of("name", "发布留言", "points", 3, "done", postCount != null && postCount > 0, "icon", "💬"));
+        tasks.add(Map.of("name", "交换名片", "points", 2, "done", namecardCount != null && namecardCount > 0, "icon", "🤝"));
+        tasks.add(Map.of("name", "参与活动", "points", 15, "done", activityCount != null && activityCount > 0, "icon", "🎉"));
         return tasks;
     }
 }

@@ -74,11 +74,23 @@
               v-else-if="user.gender === '女'"
               class="gender-icon female"
             >♀</text>
+            <template v-if="getMatchTags(user).length > 0">
+              <text
+                v-for="tag in getMatchTags(user).slice(0, 2)"
+                :key="tag"
+                class="match-badge"
+              >{{ tag }}</text>
+            </template>
           </view>
           <text class="alumni-meta">
-            {{ user.graduationYear ? user.graduationYear + '级' : '' }}{{ user.graduationYear && user.major ? ' · ' : '' }}{{ user.major || '' }}
+            {{ user.enrollmentYear ? user.enrollmentYear + '级' : (user.graduationYear ? user.graduationYear + '级' : '') }}{{ (user.enrollmentYear || user.graduationYear) && user.major ? ' · ' : '' }}{{ user.major || '' }}
           </text>
           <text v-if="user.phone" class="alumni-phone">{{ user.phone }}</text>
+          <view class="alumni-tags-row">
+            <text v-if="user.college" class="alumni-tag-chip">{{ user.college }}</text>
+            <text v-if="user.industry" class="alumni-tag-chip">{{ user.industry }}</text>
+            <text v-if="user.currentCity" class="alumni-tag-chip location">{{ user.currentCity }}</text>
+          </view>
         </view>
         <u-icon name="arrow-right" size="32" color="#CCCCCC" />
       </view>
@@ -214,6 +226,7 @@ const myInfo = reactive({
   college: '',
   major: '',
   industry: '',
+  company: '',
 });
 
 // 详情弹窗
@@ -230,10 +243,14 @@ function buildParams() {
   const params = {
     page: page.value,
     size: 20,
-    keyword: keyword.value.trim() || undefined,
   };
+  const kw = keyword.value.trim();
+  if (kw) params.keyword = kw;
 
   switch (activeTab.value) {
+    case 'recommend':
+      params.mode = 'recommend';
+      break;
     case 'city':
       if (myInfo.city) params.city = myInfo.city;
       break;
@@ -254,6 +271,17 @@ function buildParams() {
   return params;
 }
 
+function getMatchTags(user) {
+  const tags = [];
+  if (myInfo.college && user.college === myInfo.college) tags.push('同学院');
+  if (myInfo.major && user.major === myInfo.major) tags.push('同专业');
+  if (myInfo.industry && user.industry === myInfo.industry) tags.push('同行业');
+  if (myInfo.city && user.currentCity === myInfo.city) tags.push('同城');
+  if (myInfo.graduationYear && user.graduationYear === myInfo.graduationYear) tags.push('同届');
+  if (myInfo.company && user.company === myInfo.company) tags.push('同单位');
+  return tags;
+}
+
 function switchTab(key) {
   if (activeTab.value === key) return;
   activeTab.value = key;
@@ -272,8 +300,10 @@ async function loadMore() {
   loading.value = true;
   try {
     const params = buildParams();
+    console.log('[找校友] 请求参数:', JSON.stringify(params));
     const res = await get('/wx/social/alumni/search', params);
-    const records = res.records || [];
+    console.log('[找校友] 返回mode:', res && res.mode, '记录数:', res && res.records ? res.records.length : 0);
+    const records = res && res.records ? res.records : [];
     list.value = [...list.value, ...records];
     if (records.length >= 20) {
       page.value++;
@@ -281,7 +311,8 @@ async function loadMore() {
       noMore.value = true;
     }
   } catch (e) {
-    console.error('加载校友列表失败:', e);
+    console.error('[找校友] 加载失败:', e);
+    uni.showToast({ title: '加载失败', icon: 'none' });
   }
   loading.value = false;
 }
@@ -332,13 +363,8 @@ async function exchangeCard(user) {
   } catch (e) { /* ignore */ }
 }
 
-onMounted(async () => {
-  await userStore.fetchUserInfo();
-  if (identityAuthStatus.value !== 1) {
-    uni.showToast({ title: '请先完成校友卡认证', icon: 'none' });
-    setTimeout(() => uni.switchTab({ url: '/pages/index/index' }), 1500);
-    return;
-  }
+// 初始化 myInfo
+function initMyInfo() {
   const info = userStore.userInfo;
   if (info) {
     myInfo.city = info.currentCity || '';
@@ -346,8 +372,34 @@ onMounted(async () => {
     myInfo.college = info.college || '';
     myInfo.major = info.major || '';
     myInfo.industry = info.industry || '';
+    myInfo.company = info.company || '';
   }
+}
+
+// 后台登录（不阻塞数据加载）
+async function ensureLogin() {
+  if (userStore.skipAutoLogin) {
+    userStore.clearSkipAutoLogin();
+  }
+  if (!userStore.token) {
+    try {
+      await userStore.wxLogin();
+      await userStore.fetchUserInfo();
+    } catch (e) { /* 游客模式 */ }
+  } else if (!userStore.userInfo) {
+    await userStore.fetchUserInfo();
+  }
+  initMyInfo();
+  if (identityAuthStatus.value !== 1) {
+    uni.showToast({ title: '完成校友卡认证后可被其他校友搜索到', icon: 'none', duration: 2000 });
+  }
+}
+
+onMounted(() => {
+  // 1. 立即加载数据 —— 不等待登录
   doSearch();
+  // 2. 后台静默登录 —— 登录完成后后续切 tab 自动使用推荐模式
+  ensureLogin();
 });
 </script>
 
@@ -571,6 +623,36 @@ onMounted(async () => {
     color: #1677FF;
     margin-top: 4rpx;
     display: block;
+  }
+}
+
+.match-badge {
+  font-size: 20rpx;
+  color: #FF6B2B;
+  background: rgba(255,107,43,0.1);
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  margin-left: 8rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.alumni-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  margin-top: 8rpx;
+}
+
+.alumni-tag-chip {
+  font-size: 20rpx;
+  color: #888;
+  background: #F5F5F5;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  &.location {
+    color: #52C41A;
+    background: rgba(82,196,26,0.08);
   }
 }
 

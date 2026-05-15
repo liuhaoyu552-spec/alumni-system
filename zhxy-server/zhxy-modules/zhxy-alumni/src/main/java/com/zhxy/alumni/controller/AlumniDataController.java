@@ -36,13 +36,14 @@ public class AlumniDataController {
 
     @PostMapping("/users")
     public Result<?> createUser(@RequestBody AlumniUser user) {
+        if (StrUtil.isBlank(user.getRealName())) return Result.fail("姓名不能为空");
+        if (StrUtil.isBlank(user.getPhone())) return Result.fail("手机号不能为空");
         if (user.getIdentityAuthStatus() == null) {
             user.setIdentityAuthStatus(1);
         }
         user.setRegisterTime(java.time.LocalDateTime.now());
         alumniUserService.save(user);
 
-        // 自动创建校友卡
         AlumniCard card = new AlumniCard();
         card.setUserId(user.getId());
         card.setCardNo("AL" + String.format("%08d", user.getId()));
@@ -102,16 +103,28 @@ public class AlumniDataController {
     public Result<?> mergeUsers(@RequestBody Map<String, List<Long>> param) {
         List<Long> ids = param.get("ids");
         if (ids == null || ids.size() < 2) return Result.fail("至少选择2条数据");
-        // 保留第一条，合并其余用户数据到第一条，再删除其余
         AlumniUser keep = alumniUserService.getById(ids.get(0));
         if (keep == null) return Result.fail("目标用户不存在");
         List<Long> toMerge = ids.subList(1, ids.size());
-        // 迁移关联数据到保留用户
         for (Long mergeId : toMerge) {
             jdbcTemplate.update("UPDATE alumni_user_tag SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
             jdbcTemplate.update("UPDATE alumni_card SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
             jdbcTemplate.update("UPDATE org_member SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
             jdbcTemplate.update("UPDATE class_member SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE activity_signup SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE square_post SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE square_comment SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE square_like SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE donate_record SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE visit_booking SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE school_booking SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE user_message SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE user_name_card SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE user_coupon SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE feedback SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE mutual_help SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE alumni_enterprise SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
+            jdbcTemplate.update("UPDATE points_record SET user_id = ? WHERE user_id = ?", keep.getId(), mergeId);
         }
         alumniUserService.removeBatchByIds(toMerge);
         return Result.ok();
@@ -419,8 +432,9 @@ public class AlumniDataController {
     }
 
     @DeleteMapping("/majors/batch")
-    public Result<?> batchClearMajors() {
-        majorService.remove(null);
+    public Result<?> batchDeleteMajors(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Result.fail("请选择要删除的专业");
+        majorService.removeBatchByIds(ids);
         return Result.ok();
     }
 

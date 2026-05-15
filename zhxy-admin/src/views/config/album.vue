@@ -74,10 +74,16 @@
     </el-dialog>
 
     <!-- 照片查看弹窗 -->
-    <el-dialog v-model="photosVisible" title="照片列表" width="800px">
+    <el-dialog v-model="photosVisible" width="800px">
+      <template #header>
+        <div class="card-header">
+          <span>照片列表</span>
+          <el-button type="primary" size="small" @click="triggerUpload" :loading="uploading">+ 上传照片</el-button>
+        </div>
+      </template>
       <div v-if="photos.length" style="display:flex;flex-wrap:wrap;gap:12px">
         <div v-for="p in photos" :key="p.id" style="position:relative;width:160px">
-          <img :src="p.photoUrl" style="width:160px;height:120px;object-fit:cover;border-radius:8px" @error="e => e.target.style.display='none'" />
+          <img :src="getPhotoUrl(p.photoUrl)" style="width:160px;height:120px;object-fit:cover;border-radius:8px" @error="e => e.target.style.display='none'" />
           <el-button type="danger" size="small" circle style="position:absolute;top:4px;right:4px" @click="handleDeletePhoto(p.id)">×</el-button>
         </div>
       </div>
@@ -90,6 +96,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { get, post, put, del } from '@/api/request';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import axios from 'axios';
 
 const loading = ref(false);
 const tableData = ref([]);
@@ -103,8 +110,15 @@ const albumForm = reactive(defaultAlbum());
 const photosVisible = ref(false);
 const currentAlbumId = ref(null);
 const photos = ref([]);
+const uploading = ref(false);
 
 onMounted(() => fetchData());
+
+function getPhotoUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  return url;
+}
 
 async function fetchData() {
   loading.value = true;
@@ -149,7 +163,42 @@ async function viewPhotos(row) {
 }
 
 async function handleDeletePhoto(id) {
-  try { await del(`/admin/album/photos/${id}`); ElMessage.success('已删除'); viewPhotos({ id: currentAlbumId.value }); } catch (e) { /* ignore */ }
+  try { await del(`/admin/album/photos/${id}`); ElMessage.success('已删除'); photos.value = photos.value.filter(p => p.id !== id); } catch (e) { /* ignore */ }
+}
+
+function triggerUpload() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.multiple = true;
+  input.accept = 'image/*';
+  input.onchange = onFilesSelected;
+  input.click();
+}
+
+async function onFilesSelected(e) {
+  const files = e.target.files;
+  if (!files || !files.length) return;
+  uploading.value = true;
+  try {
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+    const token = localStorage.getItem('token');
+    await axios.post('/api/admin/album/' + currentAlbumId.value + '/upload', formData, {
+      headers: {
+        'Authorization': token ? 'Bearer ' + token : '',
+      },
+    });
+    ElMessage.success('上传成功');
+    await viewPhotos({ id: currentAlbumId.value });
+    await fetchData();
+  } catch (e) {
+    ElMessage.error('上传失败');
+  } finally {
+    uploading.value = false;
+    e.target.value = '';
+  }
 }
 </script>
 

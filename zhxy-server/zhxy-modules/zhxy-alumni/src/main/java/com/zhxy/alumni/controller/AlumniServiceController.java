@@ -81,9 +81,10 @@ public class AlumniServiceController {
 
     @GetMapping("/magazine/{id}")
     public Result<Map<String, Object>> getMagazine(@PathVariable Long id) {
+        List<Map<String, Object>> list = jdbcTemplate.queryForList("SELECT * FROM alumni_magazine WHERE id = ?", id);
+        if (list.isEmpty()) return Result.fail("刊物不存在");
         jdbcTemplate.update("UPDATE alumni_magazine SET view_count = view_count + 1 WHERE id = ?", id);
-        Map<String, Object> mag = jdbcTemplate.queryForMap("SELECT * FROM alumni_magazine WHERE id = ?", id);
-        return Result.ok(mag);
+        return Result.ok(list.get(0));
     }
 
     // ========== 校友之家 ==========
@@ -126,9 +127,10 @@ public class AlumniServiceController {
     // ========== 抽奖 ==========
     @GetMapping("/lottery/current")
     public Result<Map<String, Object>> currentLottery() {
-        Map<String, Object> activity = jdbcTemplate.queryForMap(
+        List<Map<String, Object>> activities = jdbcTemplate.queryForList(
             "SELECT * FROM lottery_activity WHERE status = 1 AND start_time <= NOW() AND end_time >= NOW() LIMIT 1");
-        if (activity == null) return Result.ok(Map.of("hasActivity", false));
+        if (activities.isEmpty()) return Result.ok(Map.of("hasActivity", false));
+        Map<String, Object> activity = activities.get(0);
         List<Map<String, Object>> prizes = jdbcTemplate.queryForList(
             "SELECT * FROM lottery_prize WHERE activity_id = ? ORDER BY sort", activity.get("id"));
         activity.put("prizes", prizes);
@@ -142,19 +144,19 @@ public class AlumniServiceController {
         Long userId = getUserId(token);
         Long activityId = Long.valueOf(body.get("activityId").toString());
 
-        // check daily limit
-        Long today = jdbcTemplate.queryForObject(
+        Long perDayLimit = jdbcTemplate.queryForObject(
             "SELECT per_day_limit FROM lottery_activity WHERE id = ?", Long.class, activityId);
         Long todayCount = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM lottery_win_record WHERE activity_id = ? AND user_id = ? AND DATE(create_time) = CURDATE()", Long.class, activityId, userId);
-        if (today != null && todayCount != null && todayCount >= today) return Result.fail("今日抽奖次数已用完");
+        if (perDayLimit != null && todayCount != null && todayCount >= perDayLimit) return Result.fail("今日抽奖次数已用完");
 
-        // random draw with FOR UPDATE to prevent race condition
+        // 使用数据库原子操作扣减库存，避免竞态条件
         List<Map<String, Object>> prizes = jdbcTemplate.queryForList(
             "SELECT * FROM lottery_prize WHERE activity_id = ? AND remain_count > 0 FOR UPDATE", activityId);
         if (prizes.isEmpty()) return Result.fail("奖品已抽完");
 
-        double random = Math.random();
+        double totalProb = prizes.stream().mapToDouble(p -> ((BigDecimal) p.get("probability")).doubleValue()).sum();
+        double random = Math.random() * totalProb;
         double cumulative = 0;
         Map<String, Object> won = null;
         for (Map<String, Object> prize : prizes) {
@@ -163,11 +165,15 @@ public class AlumniServiceController {
         }
         if (won == null) return Result.ok(Map.of("won", false, "message", "未中奖"));
 
+        // 原子扣减：UPDATE ... AND remain_count > 0 保证不超发
+        int updated = jdbcTemplate.update(
+            "UPDATE lottery_prize SET remain_count = remain_count - 1 WHERE id = ? AND remain_count > 0", won.get("id"));
+        if (updated == 0) return Result.fail("奖品已被抢完");
+
         String verifyCode = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         jdbcTemplate.update(
             "INSERT INTO lottery_win_record (activity_id, prize_id, user_id, verify_code, prize_status, create_time) VALUES (?,?,?,?,0,NOW())",
             activityId, won.get("id"), userId, verifyCode);
-        jdbcTemplate.update("UPDATE lottery_prize SET remain_count = remain_count - 1 WHERE id = ? AND remain_count > 0", won.get("id"));
         return Result.ok(Map.of("won", true, "prize", won, "verifyCode", verifyCode));
     }
 
@@ -200,8 +206,9 @@ public class AlumniServiceController {
         int quantity = Integer.parseInt(body.getOrDefault("quantity", 1).toString());
         boolean usePoints = (boolean) body.getOrDefault("usePoints", false);
 
-        Map<String, Object> product = jdbcTemplate.queryForMap("SELECT * FROM shop_product WHERE id = ?", productId);
-        if (product == null) return Result.fail("商品不存在");
+        List<Map<String, Object>> products = jdbcTemplate.queryForList("SELECT * FROM shop_product WHERE id = ?", productId);
+        if (products.isEmpty()) return Result.fail("商品不存在");
+        Map<String, Object> product = products.get(0);
 
         String orderNo = "SO" + System.currentTimeMillis();
         BigDecimal price = (BigDecimal) product.get("price");

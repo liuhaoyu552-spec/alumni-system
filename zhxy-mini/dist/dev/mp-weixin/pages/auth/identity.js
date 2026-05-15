@@ -22,7 +22,6 @@ const _sfc_main = {
       realName: "",
       gender: "",
       idCard: "",
-      studentNo: "",
       teacherNo: "",
       educationLevel: "",
       enrollmentYear: "",
@@ -35,14 +34,13 @@ const _sfc_main = {
       currentCity: ""
     });
     const currentYear = (/* @__PURE__ */ new Date()).getFullYear();
-    const yearRange = Array.from({ length: 60 }, (_, i) => String(currentYear - i));
+    const enrollmentYearRange = Array.from({ length: 60 }, (_, i) => String(currentYear - i));
+    const graduationYearRange = Array.from({ length: 40 }, (_, i) => String(currentYear - 20 + i));
     const educationLevels = ["本科", "硕士", "博士", "大专", "中专", "其他"];
     const canSubmit = common_vendor.computed(() => {
       if (hasAuth.value)
         return false;
       if (!form.realName || !form.gender || form.idCard.length !== 18)
-        return false;
-      if (identityType.value === "student" && !form.studentNo)
         return false;
       if (identityType.value === "teacher" && !form.teacherNo)
         return false;
@@ -62,26 +60,26 @@ const _sfc_main = {
         if (info) {
           hasPhone.value = !!info.phone;
           hasAuth.value = info.identityAuthStatus === 1;
-          if (info.realName)
-            form.realName = info.realName;
-          if (info.gender)
-            form.gender = info.gender;
-          if (info.idCard)
-            form.idCard = info.idCard;
-          if (info.studentNo)
-            form.studentNo = info.studentNo;
-          if (info.teacherNo)
-            form.teacherNo = info.teacherNo;
-          if (info.college)
-            form.college = info.college;
-          if (info.major)
-            form.major = info.major;
-          if (info.company)
-            form.company = info.company;
-          if (info.industry)
-            form.industry = info.industry;
-          if (info.currentCity)
-            form.currentCity = info.currentCity;
+          if (hasAuth.value) {
+            if (info.realName)
+              form.realName = info.realName;
+            if (info.gender)
+              form.gender = info.gender;
+            if (info.idCard)
+              form.idCard = info.idCard;
+            if (info.teacherNo)
+              form.teacherNo = info.teacherNo;
+            if (info.college)
+              form.college = info.college;
+            if (info.major)
+              form.major = info.major;
+            if (info.company)
+              form.company = info.company;
+            if (info.industry)
+              form.industry = info.industry;
+            if (info.currentCity)
+              form.currentCity = info.currentCity;
+          }
         }
       }
     });
@@ -102,7 +100,6 @@ const _sfc_main = {
           currentCity: form.currentCity.trim()
         };
         if (identityType.value === "student") {
-          identityData.studentNo = form.studentNo.trim();
           identityData.enrollmentYear = form.enrollmentYear;
           identityData.graduationYear = form.graduationYear;
           identityData.major = form.major.trim();
@@ -191,94 +188,92 @@ const _sfc_main = {
           color: "#52C41A"
         }),
         j: identityType.value === "teacher" ? 1 : "",
-        k: common_vendor.o(($event) => identityType.value = "teacher", "8f"),
+        k: common_vendor.o(($event) => identityType.value = "teacher", "2e"),
         l: form.realName,
-        m: common_vendor.o(($event) => form.realName = $event.detail.value, "df"),
+        m: common_vendor.o(($event) => form.realName = $event.detail.value, "8a"),
         n: common_vendor.p({
           name: "man",
           size: "32",
           color: form.gender === "男" ? "#fff" : "#999"
         }),
         o: form.gender === "男" ? 1 : "",
-        p: common_vendor.o(($event) => form.gender = "男", "48"),
+        p: common_vendor.o(($event) => form.gender = "男", "5a"),
         q: common_vendor.p({
           name: "woman",
           size: "32",
           color: form.gender === "女" ? "#fff" : "#999"
         }),
         r: form.gender === "女" ? 1 : "",
-        s: common_vendor.o(($event) => form.gender = "女", "80"),
+        s: common_vendor.o(($event) => form.gender = "女", "a6"),
         t: form.idCard,
-        v: common_vendor.o(($event) => form.idCard = $event.detail.value, "c5"),
+        v: common_vendor.o(($event) => form.idCard = $event.detail.value, "0d"),
         w: identityType.value === "student"
       }, identityType.value === "student" ? {
-        x: form.studentNo,
-        y: common_vendor.o(($event) => form.studentNo = $event.detail.value, "9b"),
-        z: common_vendor.t(form.educationLevel || "请选择学历"),
-        A: educationLevels,
-        B: common_vendor.o((e) => form.educationLevel = educationLevels[e.detail.value], "57"),
-        C: common_vendor.t(form.enrollmentYear || "请选择"),
-        D: common_vendor.unref(yearRange),
-        E: common_vendor.o((e) => form.enrollmentYear = common_vendor.unref(yearRange)[e.detail.value], "40"),
-        F: common_vendor.t(form.graduationYear || "请选择"),
-        G: common_vendor.unref(yearRange),
-        H: common_vendor.o((e) => form.graduationYear = common_vendor.unref(yearRange)[e.detail.value], "59"),
-        I: form.college,
-        J: common_vendor.o(($event) => form.college = $event.detail.value, "e4"),
-        K: form.major,
-        L: common_vendor.o(($event) => form.major = $event.detail.value, "77"),
-        M: form.counselor,
-        N: common_vendor.o(($event) => form.counselor = $event.detail.value, "32")
+        x: common_vendor.t(form.educationLevel || "请选择学历"),
+        y: educationLevels,
+        z: common_vendor.o((e) => form.educationLevel = educationLevels[e.detail.value], "8c"),
+        A: common_vendor.t(form.enrollmentYear || "请选择"),
+        B: common_vendor.unref(enrollmentYearRange),
+        C: common_vendor.o((e) => form.enrollmentYear = common_vendor.unref(enrollmentYearRange)[e.detail.value], "e0"),
+        D: common_vendor.t(form.graduationYear || "请选择"),
+        E: common_vendor.unref(graduationYearRange),
+        F: common_vendor.o((e) => form.graduationYear = common_vendor.unref(graduationYearRange)[e.detail.value], "12"),
+        G: form.college,
+        H: common_vendor.o(($event) => form.college = $event.detail.value, "cc"),
+        I: form.major,
+        J: common_vendor.o(($event) => form.major = $event.detail.value, "76"),
+        K: form.counselor,
+        L: common_vendor.o(($event) => form.counselor = $event.detail.value, "9a")
       } : {}, {
-        O: identityType.value === "teacher"
+        M: identityType.value === "teacher"
       }, identityType.value === "teacher" ? {
-        P: form.teacherNo,
-        Q: common_vendor.o(($event) => form.teacherNo = $event.detail.value, "86"),
-        R: form.college,
-        S: common_vendor.o(($event) => form.college = $event.detail.value, "cd")
+        N: form.teacherNo,
+        O: common_vendor.o(($event) => form.teacherNo = $event.detail.value, "a6"),
+        P: form.college,
+        Q: common_vendor.o(($event) => form.college = $event.detail.value, "f2")
       } : {}, {
-        T: form.company,
-        U: common_vendor.o(($event) => form.company = $event.detail.value, "0a"),
-        V: form.industry,
-        W: common_vendor.o(($event) => form.industry = $event.detail.value, "ce"),
-        X: form.currentCity,
-        Y: common_vendor.o(($event) => form.currentCity = $event.detail.value, "7d"),
-        Z: common_vendor.t(loading.value ? "认证中..." : hasAuth.value ? "已认证" : "提交认证，领取校友卡"),
-        aa: common_vendor.o(submitIdentityAuth, "3a"),
-        ab: loading.value,
-        ac: !canSubmit.value
+        R: form.company,
+        S: common_vendor.o(($event) => form.company = $event.detail.value, "71"),
+        T: form.industry,
+        U: common_vendor.o(($event) => form.industry = $event.detail.value, "55"),
+        V: form.currentCity,
+        W: common_vendor.o(($event) => form.currentCity = $event.detail.value, "08"),
+        X: common_vendor.t(loading.value ? "认证中..." : hasAuth.value ? "已认证" : "提交认证，领取校友卡"),
+        Y: common_vendor.o(submitIdentityAuth, "68"),
+        Z: loading.value,
+        aa: !canSubmit.value
       }), {
-        ad: resultVisible.value
+        ab: resultVisible.value
       }, resultVisible.value ? common_vendor.e({
-        ae: resultStatus.value === "success"
+        ac: resultStatus.value === "success"
       }, resultStatus.value === "success" ? {
-        af: common_vendor.p({
+        ad: common_vendor.p({
           name: "checkmark-circle-fill",
           size: "80",
           color: "#52C41A"
         })
       } : resultStatus.value === "fail" ? {
-        ah: common_vendor.p({
+        af: common_vendor.p({
           name: "close-circle-fill",
           size: "80",
           color: "#F5222D"
         })
       } : {
-        ai: common_vendor.p({
+        ag: common_vendor.p({
           name: "clock",
           size: "80",
           color: "#FAAD14"
         })
       }, {
-        ag: resultStatus.value === "fail",
-        aj: common_vendor.t(resultMessage.value),
-        ak: resultExtra.value
+        ae: resultStatus.value === "fail",
+        ah: common_vendor.t(resultMessage.value),
+        ai: resultExtra.value
       }, resultExtra.value ? {
-        al: common_vendor.t(resultExtra.value)
+        aj: common_vendor.t(resultExtra.value)
       } : {}, {
-        am: needManualSelect.value
+        ak: needManualSelect.value
       }, needManualSelect.value ? {
-        an: common_vendor.f(candidates.value, (c, k0, i0) => {
+        al: common_vendor.f(candidates.value, (c, k0, i0) => {
           return common_vendor.e({
             a: common_vendor.t(c.realName || "--"),
             b: common_vendor.t(c.college || c.department),
@@ -293,15 +288,15 @@ const _sfc_main = {
           });
         })
       } : {}, {
-        ao: resultStatus.value === "success"
+        am: resultStatus.value === "success"
       }, resultStatus.value === "success" ? {
-        ap: common_vendor.o(goToCard, "8c")
+        an: common_vendor.o(goToCard, "1e")
       } : {
-        aq: common_vendor.o(($event) => resultVisible.value = false, "cc")
+        ao: common_vendor.o(($event) => resultVisible.value = false, "d2")
       }, {
-        ar: common_vendor.o(() => {
-        }, "27"),
-        as: common_vendor.o(($event) => resultVisible.value = false, "35")
+        ap: common_vendor.o(() => {
+        }, "c5"),
+        aq: common_vendor.o(($event) => resultVisible.value = false, "84")
       }) : {});
     };
   }

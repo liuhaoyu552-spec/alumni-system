@@ -5,24 +5,32 @@ const store_user = require("./store/user.js");
 const store_cart = require("./store/cart.js");
 if (!Math) {
   "./pages/index/index.js";
-  "./pages/service/index.js";
-  "./pages/square/index.js";
-  "./pages/activity/index.js";
-  "./pages/user/index.js";
-  "./pages/auth/register.js";
-  "./pages/auth/identity.js";
-  "./pages/auth/realname.js";
-  "./pages/alumni-card/index.js";
   "./pages/find/alumni.js";
   "./pages/find/organization.js";
   "./pages/find/class.js";
   "./pages/find/enterprise.js";
   "./pages/find/org-detail.js";
+  "./pages/service/index.js";
+  "./pages/user/index.js";
+  "./pages/square/index.js";
+  "./pages/activity/index.js";
+  "./pages/auth/welcome.js";
+  "./pages/auth/login.js";
+  "./pages/auth/register.js";
+  "./pages/auth/identity.js";
+  "./pages/auth/realname.js";
+  "./pages/alumni-card/index.js";
+  "./pages/booking/index.js";
+  "./pages/booking/form.js";
   "./subpages/activity/detail.js";
   "./subpages/search/index.js";
+  "./subpages/news/list.js";
+  "./subpages/news/detail.js";
+  "./subpages/news/webview.js";
   "./subpages/service/visit.js";
   "./subpages/service/feedback.js";
   "./subpages/service/album.js";
+  "./subpages/service/album-detail.js";
   "./subpages/service/magazine.js";
   "./subpages/service/shop.js";
   "./subpages/service/cart.js";
@@ -60,6 +68,8 @@ const _sfc_main = {
         userStore.token = token;
         userStore.isLogin = true;
         userStore.fetchUserInfo();
+      } else {
+        common_vendor.index.reLaunch({ url: "/pages/auth/welcome" });
       }
     });
     common_vendor.onShow(() => {

@@ -24,7 +24,7 @@ const _sfc_main = {
       common_vendor.index.makePhoneCall({ phoneNumber: phone });
     }
     function goFindAlumni() {
-      common_vendor.index.navigateTo({ url: "/pages/find/alumni" });
+      common_vendor.index.switchTab({ url: "/pages/find/alumni" });
     }
     return (_ctx, _cache) => {
       return common_vendor.e({

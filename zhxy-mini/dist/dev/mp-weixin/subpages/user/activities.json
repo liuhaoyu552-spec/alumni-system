@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "我的活动",
+  "navigationBarBackgroundColor": "#1677FF",
+  "navigationBarTextStyle": "white",
   "usingComponents": {}
 }

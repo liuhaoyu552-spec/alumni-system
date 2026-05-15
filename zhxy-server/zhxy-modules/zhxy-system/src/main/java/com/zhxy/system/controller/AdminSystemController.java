@@ -73,7 +73,10 @@ public class AdminSystemController {
 
     @PutMapping("/users/{id}/password")
     public Result<?> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        String newPassword = body.getOrDefault("password", "123456");
+        String newPassword = body.getOrDefault("password", "");
+        if (newPassword.length() < 8) {
+            return Result.fail("密码长度不能少于8位");
+        }
         sysUserService.lambdaUpdate().eq(SysUser::getId, id)
                 .set(SysUser::getPassword, passwordEncoder.encode(newPassword)).update();
         return Result.ok("密码已重置");

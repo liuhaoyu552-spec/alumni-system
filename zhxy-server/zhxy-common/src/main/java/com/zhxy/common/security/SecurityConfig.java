@@ -33,7 +33,6 @@ public class SecurityConfig {
                     "/api/wx/**",
                     "/api/public/**",
                     "/api/admin/auth/login",
-                    "/api/admin/alumni/stats/**",
                     "/api/booking/getDateList",
                     "/uploads/**",
                     "/doc.html",

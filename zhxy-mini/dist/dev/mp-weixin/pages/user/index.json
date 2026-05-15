@@ -2,7 +2,6 @@
   "navigationBarTitleText": "我的",
   "navigationStyle": "custom",
   "usingComponents": {
-    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon",
-    "zhxy-icon": "../../components/zhxy-icon"
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
   }
 }

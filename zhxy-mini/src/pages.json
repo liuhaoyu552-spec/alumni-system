@@ -137,6 +137,7 @@
                 { "path": "visit", "style": { "navigationBarTitleText": "返校预约" } },
                 { "path": "feedback", "style": { "navigationBarTitleText": "意见反馈" } },
                 { "path": "album", "style": { "navigationBarTitleText": "校友相册" } },
+            { "path": "album-detail", "style": { "navigationBarTitleText": "相册详情", "navigationBarBackgroundColor": "#000", "navigationBarTextStyle": "white" } },
                 { "path": "magazine", "style": { "navigationBarTitleText": "校友刊物" } },
                 { "path": "shop", "style": { "navigationBarTitleText": "纪念品商城" } },
                 { "path": "cart", "style": { "navigationBarTitleText": "购物车" } },

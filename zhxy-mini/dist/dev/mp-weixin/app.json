@@ -1,15 +1,22 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/find/alumni",
+    "pages/find/organization",
+    "pages/find/class",
+    "pages/find/enterprise",
+    "pages/find/org-detail",
     "pages/service/index",
+    "pages/user/index",
     "pages/square/index",
-    "pages/activity/index",
-    "pages/user/index"
+    "pages/activity/index"
   ],
   "subPackages": [
     {
       "root": "pages/auth",
       "pages": [
+        "welcome",
+        "login",
         "register",
         "identity",
         "realname"
@@ -22,13 +29,10 @@
       ]
     },
     {
-      "root": "pages/find",
+      "root": "pages/booking",
       "pages": [
-        "alumni",
-        "organization",
-        "class",
-        "enterprise",
-        "org-detail"
+        "index",
+        "form"
       ]
     },
     {
@@ -44,11 +48,20 @@
       ]
     },
     {
+      "root": "subpages/news",
+      "pages": [
+        "list",
+        "detail",
+        "webview"
+      ]
+    },
+    {
       "root": "subpages/service",
       "pages": [
         "visit",
         "feedback",
         "album",
+        "album-detail",
         "magazine",
         "shop",
         "cart",
@@ -109,22 +122,22 @@
         "text": "首页"
       },
       {
+        "pagePath": "pages/find/alumni",
+        "iconPath": "static/icons/find.png",
+        "selectedIconPath": "static/icons/find-active.png",
+        "text": "找校友"
+      },
+      {
         "pagePath": "pages/service/index",
         "iconPath": "static/icons/service.png",
         "selectedIconPath": "static/icons/service-active.png",
-        "text": "服务"
+        "text": "服务大厅"
       },
       {
-        "pagePath": "pages/square/index",
-        "iconPath": "static/icons/square.png",
-        "selectedIconPath": "static/icons/square-active.png",
-        "text": "广场"
-      },
-      {
-        "pagePath": "pages/activity/index",
-        "iconPath": "static/icons/activity.png",
-        "selectedIconPath": "static/icons/activity-active.png",
-        "text": "活动"
+        "pagePath": "pages/find/organization",
+        "iconPath": "static/icons/org.png",
+        "selectedIconPath": "static/icons/org-active.png",
+        "text": "校友组织"
       },
       {
         "pagePath": "pages/user/index",
@@ -138,7 +151,6 @@
     "pages/index/index": {
       "network": "all",
       "packages": [
-        "pages/find",
         "pages/donate"
       ]
     }

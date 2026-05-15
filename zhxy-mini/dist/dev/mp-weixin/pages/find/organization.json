@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "找组织",
+  "navigationBarTitleText": "校友组织",
   "usingComponents": {
     "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
   }

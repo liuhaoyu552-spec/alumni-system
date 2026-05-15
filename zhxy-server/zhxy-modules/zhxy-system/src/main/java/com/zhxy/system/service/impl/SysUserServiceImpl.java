@@ -24,7 +24,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return baseMapper.selectOne(
             new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, username)
-                .eq(SysUser::getStatus, 1)
         );
     }
 

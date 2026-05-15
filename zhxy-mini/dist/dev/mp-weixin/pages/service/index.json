@@ -1,7 +1,6 @@
 {
   "navigationBarTitleText": "服务大厅",
   "usingComponents": {
-    "zhxy-icon": "../../components/zhxy-icon",
-    "zhxy-section-card": "../../components/zhxy-section-card"
+    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
   }
 }

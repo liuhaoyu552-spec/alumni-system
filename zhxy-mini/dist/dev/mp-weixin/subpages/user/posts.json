@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "我的帖子",
-  "usingComponents": {
-    "u-icon": "../../node-modules/uview-plus/components/u-icon/u-icon"
-  }
+  "navigationBarBackgroundColor": "#1677FF",
+  "navigationBarTextStyle": "white",
+  "usingComponents": {}
 }

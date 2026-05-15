@@ -135,7 +135,7 @@
           @click="goAlbumDetail(item)"
         >
           <image
-            :src="item.coverImg || '/static/images/default-banner.png'"
+            :src="resolveImageUrl(item.coverImg) || '/static/images/default-banner.png'"
             class="album-cover"
             mode="aspectFill"
           />
@@ -180,7 +180,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { get } from '@/api/request';
+import { get, BASE_URL } from '@/api/request';
 import { useUserStore } from '@/store/user';
 
 const userStore = useUserStore();
@@ -340,6 +340,15 @@ function goAlbumDetail(item) {
   if (item.id) {
     uni.navigateTo({ url: `/subpages/service/album-detail?id=${item.id}` });
   }
+}
+
+function resolveImageUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  if (url.startsWith('/uploads/')) {
+    return BASE_URL.replace('/api', '') + url;
+  }
+  return url;
 }
 
 function goEnterpriseDetail(item) {

@@ -319,77 +319,128 @@ body.data-v-c542e89b {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.page-messages.data-v-c542e89b {
+.messages-page.data-v-c542e89b {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
 }
-.section-title.data-v-c542e89b {
+
+/* 标签栏 */
+.tab-bar.data-v-c542e89b {
+  display: flex;
+  background: #FFFFFF;
+  padding: 0 32rpx;
+  border-bottom: 1rpx solid #F0F0F0;
+  flex-shrink: 0;
+}
+.tab-item.data-v-c542e89b {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 0 0 0;
+  position: relative;
+}
+.tab-text.data-v-c542e89b {
   font-size: 30rpx;
+  color: #999999;
+  padding-bottom: 20rpx;
+}
+.tab-item.active .tab-text.data-v-c542e89b {
+  color: #1677FF;
   font-weight: 600;
-  padding: 24rpx 30rpx 16rpx;
+}
+.tab-underline.data-v-c542e89b {
+  width: 48rpx;
+  height: 6rpx;
+  background: #1677FF;
+  border-radius: 3rpx;
+}
+
+/* 消息列表 */
+.msg-scroll.data-v-c542e89b {
+  flex: 1;
+  height: 0;
 }
 .msg-list.data-v-c542e89b {
-  padding: 0 24rpx;
-  height: calc(100vh - 80rpx);
+  padding: 0 32rpx;
 }
 .msg-item.data-v-c542e89b {
   display: flex;
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 24rpx;
-  margin-bottom: 12rpx;
+  align-items: flex-start;
+  padding: 28rpx 0;
+  border-bottom: 1rpx solid #F5F5F5;
 }
-.msg-item.unread.data-v-c542e89b {
-  background: #F0F7FF;
-}
-.msg-icon.data-v-c542e89b {
-  width: 72rpx;
-  height: 72rpx;
+.msg-left.data-v-c542e89b {
+  width: 40rpx;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-right: 16rpx;
-  background: #F5F7FA;
-  border-radius: 50%;
+  padding-top: 8rpx;
 }
-.msg-body.data-v-c542e89b {
+.unread-dot.data-v-c542e89b {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #FF6B35;
+  flex-shrink: 0;
+}
+.unread-dot.hidden.data-v-c542e89b {
+  visibility: hidden;
+}
+.msg-center.data-v-c542e89b {
   flex: 1;
   min-width: 0;
 }
-.msg-row.data-v-c542e89b {
+.msg-header.data-v-c542e89b {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8rpx;
 }
 .msg-title.data-v-c542e89b {
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 500;
-  color: #333;
+  color: #1A1A1A;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.msg-time.data-v-c542e89b {
-  font-size: 22rpx;
-  color: #ccc;
+.msg-date.data-v-c542e89b {
+  font-size: 24rpx;
+  color: #B0B0B0;
+  flex-shrink: 0;
+  margin-left: 20rpx;
 }
-.msg-content.data-v-c542e89b {
+.msg-preview.data-v-c542e89b {
   font-size: 26rpx;
-  color: #666;
+  color: #888888;
   line-height: 1.5;
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.empty.data-v-c542e89b {
+
+/* 空状态 */
+.empty-state.data-v-c542e89b {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 200rpx;
-  color: #999;
-  font-size: 28rpx;
-  gap: 16rpx;
+  padding-top: 240rpx;
 }
-.loading.data-v-c542e89b {
+.empty-icon.data-v-c542e89b {
+  margin-bottom: 24rpx;
+}
+.empty-text.data-v-c542e89b {
+  font-size: 28rpx;
+  color: #B0B0B0;
+}
+.loading-tip.data-v-c542e89b {
   text-align: center;
-  padding: 40rpx;
-  color: #999;
-  font-size: 26rpx;
+  padding: 32rpx;
+  font-size: 24rpx;
+  color: #C0C0C0;
 }

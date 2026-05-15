@@ -17,7 +17,7 @@ public class BookingController {
     private final SchoolBookingService bookingService;
     private final JwtUtils jwtUtils;
 
-    @PostMapping("/getDateList")
+    @GetMapping("/getDateList")
     public Result<List<Map<String, Object>>> getDateList() {
         return Result.ok(bookingService.getDateList());
     }
@@ -30,15 +30,14 @@ public class BookingController {
         return Result.ok("预约已提交，等待审核");
     }
 
-    @PostMapping("/myList")
+    @GetMapping("/myList")
     public Result<List<Map<String, Object>>> myList(@RequestHeader("Authorization") String token) {
         Long userId = jwtUtils.getUserId(token.substring(7));
         return Result.ok(bookingService.getMyList(userId));
     }
 
-    @PostMapping("/detail")
-    public Result<Map<String, Object>> detail(@RequestBody Map<String, Object> body) {
-        Integer id = (Integer) body.get("id");
+    @GetMapping("/detail")
+    public Result<Map<String, Object>> detail(@RequestParam Integer id) {
         return Result.ok(bookingService.getDetail(id));
     }
 }

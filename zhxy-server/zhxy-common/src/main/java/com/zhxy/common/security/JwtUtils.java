@@ -28,19 +28,19 @@ public class JwtUtils {
         SecretKey existing = cachedKey.get();
         if (existing != null) return existing;
 
-        String keyStr = secret;
+        String keyStr = System.getenv("JWT_SECRET");
         if (StrUtil.isBlank(keyStr)) {
-            keyStr = System.getenv("JWT_SECRET");
+            keyStr = secret;
         }
         if (StrUtil.isBlank(keyStr)) {
             throw new IllegalStateException(
                 "JWT签名密钥未配置。请设置环境变量 JWT_SECRET 或在 application.yml 中配置 jwt.secret。\n" +
-                "生产环境必须使用固定密钥，否则应用重启后所有已签发 token 将失效。"
+                "生产环境必须使用固定密钥（32字符以上），否则应用重启后所有已签发 token 将失效。"
             );
         }
         byte[] keyBytes = keyStr.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
-            keyBytes = Base64.getEncoder().encode(keyStr.getBytes(StandardCharsets.UTF_8));
+            throw new IllegalStateException("JWT签名密钥长度不足32字节，请使用更长的密钥（推荐64字符以上随机字符串）");
         }
         SecretKey key = Keys.hmacShaKeyFor(keyBytes);
         cachedKey.compareAndSet(null, key);

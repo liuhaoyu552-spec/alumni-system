@@ -2,14 +2,41 @@
 const common_vendor = require("../../common/vendor.js");
 const api_request = require("../../api/request.js");
 const store_user = require("../../store/user.js");
+if (!Array) {
+  const _easycom_u_icon2 = common_vendor.resolveComponent("u-icon");
+  _easycom_u_icon2();
+}
+const _easycom_u_icon = () => "../../node-modules/uview-plus/components/u-icon/u-icon.js";
+if (!Math) {
+  _easycom_u_icon();
+}
 const _sfc_main = {
   __name: "settings",
   setup(__props) {
     const userStore = store_user.useUserStore();
     const { userInfo } = common_vendor.storeToRefs(userStore);
+    const SERVER_BASE = api_request.BASE_URL.replace(/\/api\/?$/, "");
+    function resolveImage(url) {
+      if (!url)
+        return "/static/images/default-avatar.png";
+      if (url.startsWith("http"))
+        return url;
+      if (url.startsWith("/uploads/"))
+        return SERVER_BASE + url;
+      if (url.startsWith("/static/"))
+        return url;
+      return url;
+    }
+    const avatarSrc = common_vendor.computed(() => {
+      var _a;
+      const avatar = (_a = userInfo.value) == null ? void 0 : _a.avatar;
+      return avatar ? resolveImage(avatar) : "/static/images/default-avatar.png";
+    });
     const showPwdModal = common_vendor.ref(false);
     const showPhoneModal = common_vendor.ref(false);
     const showNicknameModal = common_vendor.ref(false);
+    const showAvatarSheet = common_vendor.ref(false);
+    const uploadingAvatar = common_vendor.ref(false);
     const changingPwd = common_vendor.ref(false);
     const bindingPhone = common_vendor.ref(false);
     const changingNickname = common_vendor.ref(false);
@@ -81,52 +108,150 @@ const _sfc_main = {
       }
       bindingPhone.value = false;
     }
+    function onChooseAvatar(e) {
+      var _a;
+      const url = (_a = e.detail) == null ? void 0 : _a.avatarUrl;
+      if (url)
+        uploadAvatar(url);
+    }
+    function chooseFromAlbum() {
+      common_vendor.index.chooseImage({
+        count: 1,
+        sizeType: ["compressed"],
+        sourceType: ["album"],
+        success: (res) => uploadAvatar(res.tempFilePaths[0]),
+        fail: () => common_vendor.index.showToast({ title: "取消选择", icon: "none" })
+      });
+    }
+    function takePhoto() {
+      common_vendor.index.chooseImage({
+        count: 1,
+        sizeType: ["compressed"],
+        sourceType: ["camera"],
+        success: (res) => uploadAvatar(res.tempFilePaths[0]),
+        fail: () => common_vendor.index.showToast({ title: "取消拍照", icon: "none" })
+      });
+    }
+    async function uploadAvatar(filePath) {
+      showAvatarSheet.value = false;
+      uploadingAvatar.value = true;
+      try {
+        const token = common_vendor.index.getStorageSync("token");
+        const uploadRes = await new Promise((resolve, reject) => {
+          common_vendor.index.uploadFile({
+            url: api_request.BASE_URL + "/wx/upload/avatar",
+            filePath,
+            name: "file",
+            header: { Authorization: token ? `Bearer ${token}` : "" },
+            success: (res) => {
+              try {
+                const data = JSON.parse(res.data);
+                if (data.code === 200)
+                  resolve(data.data);
+                else
+                  reject(new Error(data.msg || "上传失败"));
+              } catch (e) {
+                resolve(res);
+              }
+            },
+            fail: reject
+          });
+        });
+        if (uploadRes && uploadRes.avatar) {
+          userStore.userInfo = { ...userStore.userInfo, avatar: uploadRes.avatar };
+        }
+        await userStore.fetchUserInfo();
+        common_vendor.index.showToast({ title: "头像更新成功", icon: "success" });
+      } catch (e) {
+        common_vendor.index.showToast({ title: "上传失败，请重试", icon: "none" });
+      }
+      uploadingAvatar.value = false;
+    }
     async function handleLogout() {
       userStore.logout();
-      common_vendor.index.switchTab({ url: "/pages/index/index" });
+      common_vendor.index.reLaunch({
+        url: "/pages/auth/welcome",
+        fail() {
+          common_vendor.index.switchTab({
+            url: "/pages/user/index",
+            success() {
+              common_vendor.index.redirectTo({ url: "/pages/auth/welcome" });
+            },
+            fail() {
+              common_vendor.index.redirectTo({ url: "/pages/auth/welcome" });
+            }
+          });
+        }
+      });
     }
     return (_ctx, _cache) => {
       return common_vendor.e({
-        a: userInfo.value.avatar || "/static/images/default-avatar.png",
-        b: common_vendor.t(userInfo.value.nickname || "-"),
-        c: common_vendor.o(openNicknameModal, "aa"),
-        d: common_vendor.t(userInfo.value.phone || "-"),
-        e: common_vendor.o(($event) => showPwdModal.value = true, "ac"),
-        f: common_vendor.o(($event) => showPhoneModal.value = true, "22"),
-        g: common_vendor.o(handleLogout, "47"),
-        h: showPwdModal.value
-      }, showPwdModal.value ? {
-        i: pwdForm.oldPassword,
-        j: common_vendor.o(($event) => pwdForm.oldPassword = $event.detail.value, "81"),
-        k: pwdForm.newPassword,
-        l: common_vendor.o(($event) => pwdForm.newPassword = $event.detail.value, "3e"),
-        m: pwdForm.confirmPassword,
-        n: common_vendor.o(($event) => pwdForm.confirmPassword = $event.detail.value, "75"),
-        o: common_vendor.o(submitChangePassword, "c5"),
-        p: changingPwd.value,
+        a: avatarSrc.value,
+        b: common_vendor.o(($event) => showAvatarSheet.value = true, "d3"),
+        c: common_vendor.t(common_vendor.unref(userInfo).nickname || "-"),
+        d: common_vendor.o(openNicknameModal, "a0"),
+        e: common_vendor.t(common_vendor.unref(userInfo).phone || "-"),
+        f: common_vendor.o(($event) => showPwdModal.value = true, "10"),
+        g: common_vendor.o(($event) => showPhoneModal.value = true, "6b"),
+        h: common_vendor.o(handleLogout, "16"),
+        i: showAvatarSheet.value
+      }, showAvatarSheet.value ? {
+        j: common_vendor.p({
+          name: "weixin-fill",
+          size: "40",
+          color: "#09BB07"
+        }),
+        k: common_vendor.o(onChooseAvatar, "74"),
+        l: common_vendor.p({
+          name: "photo",
+          size: "40",
+          color: "#1677FF"
+        }),
+        m: common_vendor.o(chooseFromAlbum, "21"),
+        n: common_vendor.p({
+          name: "camera-fill",
+          size: "40",
+          color: "#FA8C16"
+        }),
+        o: common_vendor.o(takePhoto, "c2"),
+        p: common_vendor.o(($event) => showAvatarSheet.value = false, "5b"),
         q: common_vendor.o(() => {
-        }, "7c"),
-        r: common_vendor.o(($event) => showPwdModal.value = false, "01")
+        }, "04"),
+        r: common_vendor.o(($event) => showAvatarSheet.value = false, "d3")
       } : {}, {
-        s: showNicknameModal.value
+        s: showPwdModal.value
+      }, showPwdModal.value ? {
+        t: pwdForm.oldPassword,
+        v: common_vendor.o(($event) => pwdForm.oldPassword = $event.detail.value, "80"),
+        w: pwdForm.newPassword,
+        x: common_vendor.o(($event) => pwdForm.newPassword = $event.detail.value, "fc"),
+        y: pwdForm.confirmPassword,
+        z: common_vendor.o(($event) => pwdForm.confirmPassword = $event.detail.value, "54"),
+        A: common_vendor.o(submitChangePassword, "1e"),
+        B: changingPwd.value,
+        C: common_vendor.o(() => {
+        }, "03"),
+        D: common_vendor.o(($event) => showPwdModal.value = false, "6c")
+      } : {}, {
+        E: showNicknameModal.value
       }, showNicknameModal.value ? {
-        t: nicknameForm.nickname,
-        v: common_vendor.o(($event) => nicknameForm.nickname = $event.detail.value, "46"),
-        w: common_vendor.o(submitNickname, "a6"),
-        x: changingNickname.value,
-        y: common_vendor.o(() => {
-        }, "35"),
-        z: common_vendor.o(($event) => showNicknameModal.value = false, "5e")
+        F: nicknameForm.nickname,
+        G: common_vendor.o(($event) => nicknameForm.nickname = $event.detail.value, "63"),
+        H: common_vendor.o(submitNickname, "6e"),
+        I: changingNickname.value,
+        J: common_vendor.o(() => {
+        }, "62"),
+        K: common_vendor.o(($event) => showNicknameModal.value = false, "3d")
       } : {}, {
-        A: showPhoneModal.value
+        L: showPhoneModal.value
       }, showPhoneModal.value ? {
-        B: phoneForm.phone,
-        C: common_vendor.o(($event) => phoneForm.phone = $event.detail.value, "93"),
-        D: common_vendor.o(submitBindPhone, "83"),
-        E: bindingPhone.value,
-        F: common_vendor.o(() => {
-        }, "94"),
-        G: common_vendor.o(($event) => showPhoneModal.value = false, "ba")
+        M: phoneForm.phone,
+        N: common_vendor.o(($event) => phoneForm.phone = $event.detail.value, "59"),
+        O: common_vendor.o(submitBindPhone, "2b"),
+        P: bindingPhone.value,
+        Q: common_vendor.o(() => {
+        }, "b6"),
+        R: common_vendor.o(($event) => showPhoneModal.value = false, "53")
       } : {});
     };
   }
